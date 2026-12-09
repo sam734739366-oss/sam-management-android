@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:warehouse_inventory_app/models/inventory_item.dart';
+import 'package:warehouse_inventory_app/sync/desktop_converter.dart';
 
 void main() {
   test('formatQty يعرض الأعداد الصحيحة بلا كسور', () {
@@ -18,5 +19,15 @@ void main() {
       createdAt: '',
     );
     expect(item.balance, 38);
+  });
+
+  test('تحويلات توافق sam.db تحافظ على إشارة الحركة والنوع', () {
+    expect(DesktopConverter.pieceDeltaFor('in', 50), 50);
+    expect(DesktopConverter.pieceDeltaFor('out', 12), -12);
+    expect(DesktopConverter.androidTypeForDelta(-1), 'out');
+    expect(DesktopConverter.androidTypeForDelta(0), 'in');
+    expect(DesktopConverter.androidTypeForDelta(7), 'in');
+    expect(DesktopConverter.desktopDocTypeFor('in'), 'opening');
+    expect(DesktopConverter.desktopDocTypeFor('out'), 'adjustment');
   });
 }

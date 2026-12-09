@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../sync/desktop_converter.dart';
 import '../sync/sync_service.dart';
 
 /// شاشة المزامنة: تصدير واستيراد ملف محلي، ومزامنة Google Drive عند الإعداد.
@@ -95,6 +96,45 @@ class _SyncScreenState extends State<SyncScreen> {
               ? 'تسجيل الدخول بحساب Google مطلوب عند أول مزامنة، والملف يحفظ في مجلد التطبيق الخاص داخل Drive.'
               : SyncService.notConfiguredMessage,
           style: const TextStyle(fontSize: 13),
+        ),
+        const Divider(height: 32),
+        const Text(
+          'توافق sam.db مع برنامج الكمبيوتر',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'تصدير نسخة أندرويد بصيغة قاعدة سطح المكتب sam.db لفتحها في '
+          'برنامج الكمبيوتر، أو استيراد نسخة sam.db من الكمبيوتر هنا. '
+          'الحركات المستوردة لا تتكرر عند إعادة استيراد نفس الملف.',
+          style: TextStyle(fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _busy
+              ? null
+              : () => _run('جار تجهيز نسخة sam.db…', () async {
+                    final saved =
+                        await DesktopConverter.instance.exportViaSaveDialog();
+                    return saved
+                        ? 'تم حفظ نسخة sam.db. يمكن فتحها في برنامج الكمبيوتر.'
+                        : 'تم إلغاء حفظ نسخة sam.db.';
+                  }),
+          icon: const Icon(Icons.save_outlined),
+          label: const Text('تصدير نسخة sam.db للكمبيوتر'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busy
+              ? null
+              : () => _run('بانتظار اختيار ملف sam.db…', () async {
+                    final count = await DesktopConverter.instance
+                        .pickAndImportFromDesktop();
+                    return 'اكتمل استيراد sam.db: أُضيفت $count حركة جديدة، '
+                        'مع دمج المخازن والأصناف بالكود.';
+                  }),
+          icon: const Icon(Icons.folder_open_outlined),
+          label: const Text('استيراد sam.db من الكمبيوتر'),
         ),
         const Divider(height: 32),
         const Text(
