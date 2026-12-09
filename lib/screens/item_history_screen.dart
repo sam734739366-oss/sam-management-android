@@ -91,7 +91,8 @@ class _ItemHistoryScreenState extends State<ItemHistoryScreen> {
                       ),
                     ),
                     Text(
-                      'دخول ${formatQty(item.totalIn)} • خروج ${formatQty(item.totalOut)}',
+                      'دخول ${formatQty(item.totalIn)} • خروج ${formatQty(item.totalOut)}'
+                      '${item.defectBalance != 0 ? ' • متبقي تالف ${formatQty(item.defectBalance)}' : ''}',
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -114,11 +115,16 @@ class _ItemHistoryScreenState extends State<ItemHistoryScreen> {
                             color: m.isIn ? Colors.green : Colors.red,
                           ),
                           title: Text(
-                            '${m.isIn ? 'دخول' : 'خروج'} ${formatQty(m.quantity)} ${item.unit}',
+                            '${m.isIn ? 'دخول' : 'خروج'} ${formatQty(m.quantity)} ${item.unit}'
+                            '${m.isDefect ? ' (تالف)' : ''}',
                           ),
                           subtitle: Text(
                             [
                               m.date,
+                              if (m.warehouseName.isNotEmpty) m.warehouseName,
+                              if (m.cartonQty > 0)
+                                '${formatQty(m.cartonQty)} كرتون',
+                              if (m.bagQty > 0) '${formatQty(m.bagQty)} كيس',
                               if (m.note.isNotEmpty) m.note,
                             ].join(' • '),
                           ),

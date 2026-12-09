@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/dashboard_screen.dart';
+import 'screens/items_screen.dart';
 import 'screens/movement_screen.dart';
+import 'screens/sync_screen.dart';
+import 'screens/warehouses_screen.dart';
 
 void main() {
   runApp(const WarehouseApp());
@@ -66,6 +69,9 @@ class _HomeShellState extends State<_HomeShell> {
             DashboardScreen(refreshSignal: _refreshSignal),
             MovementScreen(isIn: true, onSaved: _onMovementSaved),
             MovementScreen(isIn: false, onSaved: _onMovementSaved),
+            const ItemsScreen(),
+            const WarehousesScreen(),
+            SyncScreen(onChanged: _onMovementSaved),
           ],
         ),
         bottomNavigationBar: NavigationBar(
@@ -80,12 +86,27 @@ class _HomeShellState extends State<_HomeShell> {
             NavigationDestination(
               icon: Icon(Icons.login_outlined),
               selectedIcon: Icon(Icons.login),
-              label: 'دخول بضاعة',
+              label: 'دخول',
             ),
             NavigationDestination(
               icon: Icon(Icons.logout_outlined),
               selectedIcon: Icon(Icons.logout),
-              label: 'خروج بضاعة',
+              label: 'خروج',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.category_outlined),
+              selectedIcon: Icon(Icons.category),
+              label: 'الأصناف',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.warehouse_outlined),
+              selectedIcon: Icon(Icons.warehouse),
+              label: 'المخازن',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.cloud_sync_outlined),
+              selectedIcon: Icon(Icons.cloud_sync),
+              label: 'المزامنة',
             ),
           ],
         ),

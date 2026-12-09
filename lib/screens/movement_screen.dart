@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../db/inventory_db.dart';
 import '../models/inventory_item.dart';
 
-/// نموذج تسجيل دخول بضاعة أو خروج بضاعة.
-/// [isIn] = true للدخول ، false للخروج.
-/// [onSaved] يُستدعى بعد الحفظ حتى تُحدِّث الشاشة الرئيسية أرقام الرصيد.
+/// نموذج تسجيل دخول بضاعة أو خروج بضاعة إلى مخزن محدد.
+/// الكمية بالقطع، مع كراتين وأكياس اختيارية تتحول إلى قطع حسب الصنف
+/// (قطع/كرتون و قطع/كيس كما في سطح المكتب).
 class MovementScreen extends StatefulWidget {
   const MovementScreen({
     super.key,
@@ -22,21 +22,38 @@ class MovementScreen extends StatefulWidget {
 
 class _MovementScreenState extends State<MovementScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _item = InventoryDb.instance;
+  final _db = InventoryDb.instance;
 
   List<InventoryItem> _items = [];
+  List<Warehouse> _warehouses = [];
   int? _selectedId;
+  int? _warehouseId;
+  String _bucket = 'good';
+  double _warehouseBalance = 0;
   bool _loading = true;
   bool _saving = false;
 
   final _newNameController = TextEditingController();
+  final _newCodeController = TextEditingController();
   final _newUnitController = TextEditingController(text: 'قطعة');
-  final _qtyController = TextEditingController();
+  final _newCategoryController = TextEditingController();
+  final _newPiecesPerCartonController = TextEditingController();
+  final _newPiecesPerBagController = TextEditingController();
+  final _piecesController = TextEditingController();
+  final _cartonsController = TextEditingController();
+  final _bagsController = TextEditingController();
   final _noteController = TextEditingController();
   DateTime _date = DateTime.now();
 
   bool get _isNewItem => _selectedId == null && _items.isEmpty;
   bool get _useNewItem => _selectedId == -1 || _isNewItem;
+
+  InventoryItem? get _selectedItem {
+    for (final item in _items) {
+      if (item.id == _selectedId) return item;
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -46,30 +63,53 @@ class _MovementScreenState extends State<MovementScreen> {
 
   @override
   void dispose() {
-    _newNameController.dispose();
-    _newUnitController.dispose();
-    _qtyController.dispose();
-    _noteController.dispose();
+    for (final c in [
+      _newNameController,
+      _newCodeController,
+      _newUnitController,
+      _newCategoryController,
+      _newPiecesPerCartonController,
+      _newPiecesPerBagController,
+      _piecesController,
+      _cartonsController,
+      _bagsController,
+      _noteController,
+    ]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   Future<void> _reload() async {
-    final result = await _item.getItemsWithBalance();
+    final warehouses = await _db.getWarehouses();
+    final result = await _db.getItemsWithBalance();
     if (!mounted) return;
     setState(() {
+      _warehouses = warehouses;
       _items = result;
       if (_items.isNotEmpty && _selectedId == null) {
         _selectedId = _items.first.id;
       }
+      if (_warehouses.isNotEmpty && _warehouseId == null) {
+        _warehouseId = _warehouses.first.id;
+      }
       _loading = false;
     });
+    await _refreshBalance();
   }
 
-  InventoryItem? get _selectedItem {
-    for (final item in _items) {
-      if (item.id == _selectedId) return item;
+  Future<void> _refreshBalance() async {
+    if (_useNewItem || _selectedId == null || _warehouseId == null) {
+      if (mounted) setState(() => _warehouseBalance = 0);
+      return;
     }
-    return null;
+    final balance = await _db.getBalance(
+      itemId: _selectedId!,
+      warehouseId: _warehouseId!,
+      bucket: _bucket,
+    );
+    if (!mounted) return;
+    setState(() => _warehouseBalance = balance);
   }
 
   Future<void> _pickDate() async {
@@ -82,11 +122,33 @@ class _MovementScreenState extends State<MovementScreen> {
     if (picked != null) setState(() => _date = picked);
   }
 
+  double _parseQty(TextEditingController c) =>
+      double.tryParse(c.text.trim().replaceAll('٫', '.')) ?? 0;
+
+  int _parseInt(TextEditingController c) =>
+      int.tryParse(c.text.trim()) ?? 0;
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final qty = double.tryParse(_qtyController.text.trim().replaceAll('٫', '.'));
-    if (qty == null || qty <= 0) {
-      _showError('اكتب كمية صحيحة أكبر من صفر');
+    if (_warehouseId == null) {
+      _showError('اختر مخزناً أولاً');
+      return;
+    }
+
+    int piecesPerCarton = _selectedItem?.piecesPerCarton ?? 0;
+    int piecesPerBag = _selectedItem?.piecesPerBag ?? 0;
+    if (_useNewItem) {
+      piecesPerCarton = _parseInt(_newPiecesPerCartonController);
+      piecesPerBag = _parseInt(_newPiecesPerBagController);
+    }
+    final loose = _parseQty(_piecesController);
+    final cartons = _parseQty(_cartonsController);
+    final bags = _parseQty(_bagsController);
+    final totalPieces =
+        loose + cartons * piecesPerCarton + bags * piecesPerBag;
+    if (totalPieces <= 0) {
+      _showError(
+          'اكتب الكمية بالقطع، أو بالكراتين/الأكياس بعد ضبط قطع كل كرتون وكيس');
       return;
     }
 
@@ -94,23 +156,30 @@ class _MovementScreenState extends State<MovementScreen> {
     try {
       int itemId;
       if (_useNewItem) {
-        // الخروج لصنف جديد غير منطقي، لأن رصيده صفر.
         if (!widget.isIn) {
           _showError('اختر صنفاً موجوداً للخروج، أو سجّل دخوله أولاً');
           return;
         }
-        itemId = await _item.addItem(
-          _newNameController.text,
-          _newUnitController.text,
+        itemId = await _db.addItem(
+          name: _newNameController.text,
+          unit: _newUnitController.text,
+          code: _newCodeController.text,
+          category: _newCategoryController.text,
+          piecesPerCarton: piecesPerCarton,
+          piecesPerBag: piecesPerBag,
         );
       } else {
         itemId = _selectedId!;
       }
 
-      await _item.addMovement(
+      await _db.addMovement(
         itemId: itemId,
+        warehouseId: _warehouseId!,
         type: widget.isIn ? 'in' : 'out',
-        quantity: qty,
+        quantity: totalPieces,
+        bucket: _bucket,
+        cartonQty: cartons,
+        bagQty: bags,
         note: _noteController.text,
         date: _date,
       );
@@ -121,22 +190,19 @@ class _MovementScreenState extends State<MovementScreen> {
         SnackBar(
           content: Text(
             widget.isIn
-                ? 'تم تسجيل دخول ${formatQty(qty)} بنجاح'
-                : 'تم تسجيل خروج ${formatQty(qty)} بنجاح',
+                ? 'تم تسجيل دخول ${formatQty(totalPieces)} قطعة بنجاح'
+                : 'تم تسجيل خروج ${formatQty(totalPieces)} قطعة بنجاح',
           ),
         ),
       );
-      _qtyController.clear();
+      _piecesController.clear();
+      _cartonsController.clear();
+      _bagsController.clear();
       _noteController.clear();
       await _reload();
-      // بعد إضافة صنف جديد اختره تلقائياً للحفظ التالي.
-      if (_useNewItem) {
-        final items = await _item.getItemsWithBalance();
-        if (!mounted) return;
-        setState(() {
-          _items = items;
-          _selectedId = itemId;
-        });
+      if (_useNewItem && mounted) {
+        setState(() => _selectedId = itemId);
+        await _refreshBalance();
       }
     } on FormatException catch (e) {
       _showError(e.message);
@@ -154,9 +220,17 @@ class _MovementScreenState extends State<MovementScreen> {
     );
   }
 
+  InputDecoration _field(String label) => InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      );
+
   @override
   Widget build(BuildContext context) {
     final selected = _selectedItem;
+    final showCartonBag = _useNewItem ||
+        (selected != null &&
+            (selected.piecesPerCarton > 0 || selected.piecesPerBag > 0));
     return Form(
       key: _formKey,
       child: ListView(
@@ -169,26 +243,38 @@ class _MovementScreenState extends State<MovementScreen> {
           const SizedBox(height: 4),
           Text(
             widget.isIn
-                ? 'أضف كمية وصلت إلى المخزون اليوم.'
-                : 'أضف كمية خرجت من المخزون، ولن تتجاوز الرصيد المتبقي.',
+                ? 'أضف كمية وصلت إلى مخزن محدد.'
+                : 'أضف كمية خرجت من مخزن محدد، ولن تتجاوز متبقيه من نفس النوع.',
           ),
           const SizedBox(height: 20),
           if (_loading)
             const Center(child: CircularProgressIndicator())
           else ...[
             DropdownButtonFormField<int>(
+              initialValue: _warehouseId,
+              decoration: _field('المخزن'),
+              items: _warehouses
+                  .map((w) => DropdownMenuItem<int>(
+                        value: w.id,
+                        child: Text('${w.name} (${w.code})'),
+                      ))
+                  .toList(),
+              onChanged: (value) {
+                setState(() => _warehouseId = value);
+                _refreshBalance();
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
               initialValue: _useNewItem ? -1 : _selectedId,
-              decoration: const InputDecoration(
-                labelText: 'الصنف',
-                border: OutlineInputBorder(),
-              ),
+              decoration: _field('الصنف'),
               hint: const Text('اختر صنفاً'),
               items: [
                 ..._items.map(
                   (item) => DropdownMenuItem<int>(
                     value: item.id,
                     child: Text(
-                      '${item.name} (${formatQty(item.balance)} ${item.unit})',
+                      '${item.code.isEmpty ? '' : '${item.code} - '}${item.name} (${formatQty(item.balance)} ${item.unit})',
                     ),
                   ),
                 ),
@@ -197,16 +283,21 @@ class _MovementScreenState extends State<MovementScreen> {
                   child: Text('+ صنف جديد'),
                 ),
               ],
-              onChanged: (value) => setState(() => _selectedId = value),
+              onChanged: (value) {
+                setState(() => _selectedId = value);
+                _refreshBalance();
+              },
             ),
             if (_useNewItem) ...[
               const SizedBox(height: 12),
               TextFormField(
+                controller: _newCodeController,
+                decoration: _field('كود الصنف (اختياري، يُولّد تلقائياً)'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
                 controller: _newNameController,
-                decoration: const InputDecoration(
-                  labelText: 'اسم الصنف الجديد',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: _field('اسم الصنف الجديد'),
                 validator: (value) =>
                     value == null || value.trim().isEmpty
                         ? 'اكتب اسم الصنف'
@@ -215,36 +306,80 @@ class _MovementScreenState extends State<MovementScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _newUnitController,
-                decoration: const InputDecoration(
-                  labelText: 'الوحدة (قطعة، كيس، كرتون، لتر…)',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: _field('الوحدة الأساسية (قطعة، كيس، كرتون…)'),
               ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _newCategoryController,
+                decoration: _field('التصنيف (اختياري)'),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _newPiecesPerCartonController,
+                    keyboardType: TextInputType.number,
+                    decoration: _field('قطع/كرتون'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _newPiecesPerBagController,
+                    keyboardType: TextInputType.number,
+                    decoration: _field('قطع/كيس'),
+                  ),
+                ),
+              ]),
             ],
             if (selected != null && !_useNewItem) ...[
               const SizedBox(height: 8),
               Text(
-                'المتبقي حالياً: ${formatQty(selected.balance)} ${selected.unit}',
+                'المتبقي هنا (${_bucket == 'defect' ? 'تالف' : 'جيد'}): ${formatQty(_warehouseBalance)} ${selected.unit}',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ],
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _qtyController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'الكمية',
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) {
-                final qty = double.tryParse((value ?? '').trim());
-                return qty == null || qty <= 0
-                    ? 'اكتب كمية أكبر من صفر'
-                    : null;
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'good', label: Text('بضاعة جيدة')),
+                ButtonSegment(value: 'defect', label: Text('بضاعة تالفة')),
+              ],
+              selected: {_bucket},
+              onSelectionChanged: (values) {
+                setState(() => _bucket = values.first);
+                _refreshBalance();
               },
             ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _piecesController,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: _field('الكمية بالقطع'),
+            ),
+            if (showCartonBag) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _cartonsController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true),
+                    decoration: _field('عدد الكراتين'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _bagsController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true),
+                    decoration: _field('عدد الأكياس'),
+                  ),
+                ),
+              ]),
+            ],
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -257,10 +392,7 @@ class _MovementScreenState extends State<MovementScreen> {
             ),
             TextFormField(
               controller: _noteController,
-              decoration: const InputDecoration(
-                labelText: 'ملاحظة (اختياري)',
-                border: OutlineInputBorder(),
-              ),
+              decoration: _field('ملاحظة (اختياري)'),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -271,9 +403,7 @@ class _MovementScreenState extends State<MovementScreen> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Icon(
-                      widget.isIn ? Icons.login : Icons.logout,
-                    ),
+                  : Icon(widget.isIn ? Icons.login : Icons.logout),
               label: Text(widget.isIn ? 'حفظ الدخول' : 'حفظ الخروج'),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
