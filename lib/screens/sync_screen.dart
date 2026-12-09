@@ -7,9 +7,16 @@ import '../sync/sync_service.dart';
 /// شاشة المزامنة: تصدير واستيراد ملف محلي، ومزامنة Google Drive عند الإعداد.
 /// [onChanged] يُستدعى بعد استيراد ناجح لتحديث شاشة الرصيد.
 class SyncScreen extends StatefulWidget {
-  const SyncScreen({super.key, required this.onChanged});
+  const SyncScreen({
+    super.key,
+    required this.onChanged,
+    required this.onAutoSyncChanged,
+  });
 
   final VoidCallback onChanged;
+
+  /// يُستدعى عند تغيير إعدادات المزامنة التلقائية لإعادة تشغيل المؤقت.
+  final VoidCallback onAutoSyncChanged;
 
   @override
   State<SyncScreen> createState() => _SyncScreenState();
@@ -17,6 +24,29 @@ class SyncScreen extends StatefulWidget {
 
 class _SyncScreenState extends State<SyncScreen> {
   bool _busy = false;
+  bool _autoEnabled = false;
+  int _autoMinutes = 60;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAutoSync();
+  }
+
+  Future<void> _loadAutoSync() async {
+    final settings = await AutoSyncPrefs.load();
+    if (!mounted) return;
+    setState(() {
+      _autoEnabled = settings.enabled;
+      _autoMinutes = settings.intervalMinutes;
+    });
+  }
+
+  Future<void> _saveAutoSync() async {
+    await AutoSyncPrefs.save(
+        enabled: _autoEnabled, intervalMinutes: _autoMinutes);
+    widget.onAutoSyncChanged();
+  }
   String _status = SyncService.instance.driveConfigured
       ? 'Google Drive مهيأ: المزامنة الآن ستنزل ملف Drive وتدمجه ثم ترفع الحالي.'
       : 'Google Drive غير مهيأ بعد في هذه النسخة التجريبية.';
@@ -78,6 +108,39 @@ class _SyncScreenState extends State<SyncScreen> {
               ],
             ),
           ),
+        ),
+        const SizedBox(height: 16),
+        SwitchListTile(
+          title: const Text('مزامنة تلقائية'),
+          subtitle: const Text(
+              'تتزامن في الموعد المختار أثناء فتح التطبيق، وتُعاد المحاولة فور عودة الاتصال. تحتاج تسجيل دخول Google مسبقاً وإعداد Drive.'),
+          value: _autoEnabled,
+          onChanged: _busy
+              ? null
+              : (value) {
+                  setState(() => _autoEnabled = value);
+                  _saveAutoSync();
+                },
+        ),
+        DropdownButtonFormField<int>(
+          initialValue: _autoMinutes,
+          decoration: const InputDecoration(
+            labelText: 'تكرار المزامنة التلقائية',
+            border: OutlineInputBorder(),
+          ),
+          items: const [
+            DropdownMenuItem(value: 15, child: Text('كل 15 دقيقة')),
+            DropdownMenuItem(value: 60, child: Text('كل ساعة')),
+            DropdownMenuItem(value: 360, child: Text('كل 6 ساعات')),
+            DropdownMenuItem(value: 1440, child: Text('كل يوم')),
+          ],
+          onChanged: _busy
+              ? null
+              : (value) {
+                  if (value == null) return;
+                  setState(() => _autoMinutes = value);
+                  _saveAutoSync();
+                },
         ),
         const SizedBox(height: 16),
         FilledButton.icon(

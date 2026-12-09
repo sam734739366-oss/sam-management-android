@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../db/inventory_db.dart';
 
@@ -22,6 +23,27 @@ const String _driveScope = 'https://www.googleapis.com/auth/drive.appdata';
 ///    مع الدمج حسب uuid والأحدث updated_at، فلا تتكرر الحركات عند التكرار.
 /// 2) Google Drive بنفس ملف JSON داخل مجلد التطبيق الخاص appDataFolder
 ///    عند إعداد GOOGLE_WEB_CLIENT_ID وتسجيل دخول أندرويد في Google Cloud.
+/// إعدادات المزامنة التلقائية المحفوظة على الجهاز.
+abstract final class AutoSyncPrefs {
+  static const String enabledKey = 'auto_sync_enabled';
+  static const String intervalKey = 'auto_sync_interval_minutes';
+
+  static Future<({bool enabled, int intervalMinutes})>
+      load() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (
+      enabled: prefs.getBool(enabledKey) ?? false,
+      intervalMinutes: prefs.getInt(intervalKey) ?? 60,
+    );
+  }
+
+  static Future<void> save({required bool enabled, required int intervalMinutes}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(enabledKey, enabled);
+    await prefs.setInt(intervalKey, intervalMinutes);
+  }
+}
+
 class SyncService {
   SyncService._();
   static final SyncService instance = SyncService._();
@@ -316,15 +338,37 @@ class SyncService {
 
   /// مزامنة كاملة: تنزيل ملف Drive ودمجه، ثم رفع النسخة الحالية.
   /// تُرجع رسالة عربية مختصرة عن النتيجة.
-  Future<String> syncWithDrive() async {
+  /// عند interactive=false (المزامنة التلقائية) لا تظهر أي واجهة دخول:
+  /// تستخدم الحساب المسجل مسبقاً فقط، وتفشل بصمت نسبياً عند غيابه.
+  Future<String> syncWithDrive({bool interactive = true}) async {
     if (!driveConfigured) {
       throw const FormatException(notConfiguredMessage);
     }
     final signIn = GoogleSignIn.instance;
     await signIn.initialize(serverClientId: googleWebClientId);
-    final account = await signIn.authenticate();
-    final authorization = await account.authorizationClient
-        .authorizeScopes(const [_driveScope]);
+    final GoogleSignInAccount account;
+    if (interactive) {
+      account = await signIn.authenticate();
+    } else {
+      final lightweight =
+          await signIn.attemptLightweightAuthentication();
+      if (lightweight == null) {
+        throw const FormatException(
+            'لا يوجد حساب Google مسجل للمزامنة التلقائية.');
+      }
+      account = lightweight;
+    }
+    final GoogleSignInClientAuthorization? authorization;
+    if (interactive) {
+      authorization = await account.authorizationClient
+          .authorizeScopes(const [_driveScope]);
+    } else {
+      authorization = await account.authorizationClient
+          .authorizationForScopes(const [_driveScope]);
+    }
+    if (authorization == null) {
+      throw const FormatException('لم تُمنح إذن Drive بعد لهذا الحساب.');
+    }
     final token = authorization.accessToken;
     if (token.isEmpty) {
       throw const FormatException('تعذر الحصول على إذن الوصول إلى Google Drive.');
