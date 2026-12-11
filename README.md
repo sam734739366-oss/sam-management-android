@@ -117,8 +117,10 @@ flutter build apk --release
 
 - ناتج APK: `build/app/outputs/flutter-apk/app-release.apk`
 - APK المنشور حالياً موقّع بمفتاح debug وليس جاهزاً لمتجر Google Play.
-- رابط التنزيل:
-  https://github.com/sam734739366-oss/sam-management-android/releases/download/v0.1.0-android-debug/SAM-Management-Android-v0.1.0.apk
+- رابط التنزيل (الإصدار 1.2.0):
+  https://github.com/sam734739366-oss/sam-management-android/releases/download/v1.2.0-android/SAM-Management-Android-v1.2.0.apk
+- عند إصدار نسخة جديدة: ارفع رقم `version` في `pubspec.yaml` وأنشئ Release بوسم
+  مطابق مثل `v1.3.0-android`، حتى يتعرف زر التحديث داخل التطبيق عليها.
 
 ## البنية
 
