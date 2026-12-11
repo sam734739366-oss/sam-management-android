@@ -25,8 +25,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
   }
 
   Future<void> _reload() async {
-    final result = await InventoryDb.instance
-        .getItemsWithBalance(_search.isEmpty ? null : _search);
+    final result = await InventoryDb.instance.getItemsWithBalance(
+      _search.isEmpty ? null : _search,
+    );
     if (!mounted) return;
     setState(() {
       _items = result;
@@ -39,17 +40,22 @@ class _ItemsScreenState extends State<ItemsScreen> {
     final name = TextEditingController(text: existing?.name ?? '');
     final unit = TextEditingController(text: existing?.unit ?? 'قطعة');
     final category = TextEditingController(text: existing?.category ?? '');
-    final ppCarton =
-        TextEditingController(text: existing?.piecesPerCarton.toString() ?? '');
-    final ppBag =
-        TextEditingController(text: existing?.piecesPerBag.toString() ?? '');
+    final ppCarton = TextEditingController(
+      text: existing?.piecesPerCarton.toString() ?? '',
+    );
+    final ppBag = TextEditingController(
+      text: existing?.piecesPerBag.toString() ?? '',
+    );
     final unitLabel = TextEditingController(text: existing?.unitLabel ?? '');
-    final unitPieces =
-        TextEditingController(text: existing?.unitPieces.toString() ?? '');
-    final minGood =
-        TextEditingController(text: existing?.minGoodAlert.toString() ?? '');
+    final unitPieces = TextEditingController(
+      text: existing?.unitPieces.toString() ?? '',
+    );
+    final minGood = TextEditingController(
+      text: existing?.minGoodAlert.toString() ?? '',
+    );
     final maxDefect = TextEditingController(
-        text: existing?.maxDefectAlert.toString() ?? '');
+      text: existing?.maxDefectAlert.toString() ?? '',
+    );
     var isActive = existing?.isActive ?? true;
     final formKey = GlobalKey<FormState>();
 
@@ -60,100 +66,121 @@ class _ItemsScreenState extends State<ItemsScreen> {
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextFormField(
-                controller: code,
-                decoration: const InputDecoration(
-                    labelText: 'الكود (اختياري عند الإضافة)'),
-              ),
-              TextFormField(
-                controller: name,
-                decoration: const InputDecoration(labelText: 'الاسم'),
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'اكتب اسم الصنف' : null,
-              ),
-              TextFormField(
-                controller: unit,
-                decoration: const InputDecoration(labelText: 'الوحدة الأساسية'),
-              ),
-              TextFormField(
-                controller: category,
-                decoration: const InputDecoration(labelText: 'التصنيف'),
-              ),
-              Row(children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: ppCarton,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'قطع/كرتون'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: code,
+                  decoration: const InputDecoration(
+                    labelText: 'الكود (اختياري عند الإضافة)',
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: ppBag,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'قطع/كيس'),
+                TextFormField(
+                  controller: name,
+                  decoration: const InputDecoration(labelText: 'الاسم'),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? 'اكتب اسم الصنف' : null,
+                ),
+                TextFormField(
+                  controller: unit,
+                  decoration: const InputDecoration(
+                    labelText: 'الوحدة الأساسية',
                   ),
                 ),
-              ]),
-              Row(children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: unitLabel,
-                    decoration: const InputDecoration(
-                        labelText: 'اسم الوحدة (اختياري)'),
+                TextFormField(
+                  controller: category,
+                  decoration: const InputDecoration(labelText: 'التصنيف'),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: ppCarton,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'قطع/كرتون',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: ppBag,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'قطع/كيس'),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: unitLabel,
+                        decoration: const InputDecoration(
+                          labelText: 'اسم الوحدة (اختياري)',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: unitPieces,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'قطع/وحدة',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: minGood,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'حد تنبيه الجيد',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: maxDefect,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'حد تنبيه التالف',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                StatefulBuilder(
+                  builder: (context, setDialogState) => SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: isActive,
+                    title: const Text('صنف نشط'),
+                    onChanged: (v) => setDialogState(() => isActive = v),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: unitPieces,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'قطع/وحدة'),
-                  ),
-                ),
-              ]),
-              Row(children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: minGood,
-                    keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'حد تنبيه الجيد'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: maxDefect,
-                    keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'حد تنبيه التالف'),
-                  ),
-                ),
-              ]),
-              StatefulBuilder(
-                builder: (context, setDialogState) => SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: isActive,
-                  title: const Text('صنف نشط'),
-                  onChanged: (v) => setDialogState(() => isActive = v),
-                ),
-              ),
-            ]),
+              ],
+            ),
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                Navigator.pop(context, true);
-              },
-              child: const Text('حفظ')),
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(context, true);
+            },
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -174,31 +201,33 @@ class _ItemsScreenState extends State<ItemsScreen> {
           isActive: isActive,
         );
       } else {
-        await InventoryDb.instance.updateItem(InventoryItem(
-          id: existing.id,
-          uuid: existing.uuid,
-          code: code.text,
-          name: name.text,
-          unit: unit.text,
-          category: category.text,
-          piecesPerCarton: int.tryParse(ppCarton.text.trim()) ?? 0,
-          piecesPerBag: int.tryParse(ppBag.text.trim()) ?? 0,
-          unitLabel: unitLabel.text,
-          unitPieces: int.tryParse(unitPieces.text.trim()) ?? 0,
-          minGoodAlert: int.tryParse(minGood.text.trim()) ?? 0,
-          maxDefectAlert: int.tryParse(maxDefect.text.trim()) ?? 0,
-          isActive: isActive,
-          totalIn: existing.totalIn,
-          totalOut: existing.totalOut,
-          defectBalance: existing.defectBalance,
-          createdAt: existing.createdAt,
-        ));
+        await InventoryDb.instance.updateItem(
+          InventoryItem(
+            id: existing.id,
+            uuid: existing.uuid,
+            code: code.text,
+            name: name.text,
+            unit: unit.text,
+            category: category.text,
+            piecesPerCarton: int.tryParse(ppCarton.text.trim()) ?? 0,
+            piecesPerBag: int.tryParse(ppBag.text.trim()) ?? 0,
+            unitLabel: unitLabel.text,
+            unitPieces: int.tryParse(unitPieces.text.trim()) ?? 0,
+            minGoodAlert: int.tryParse(minGood.text.trim()) ?? 0,
+            maxDefectAlert: int.tryParse(maxDefect.text.trim()) ?? 0,
+            isActive: isActive,
+            totalIn: existing.totalIn,
+            totalOut: existing.totalOut,
+            defectBalance: existing.defectBalance,
+            createdAt: existing.createdAt,
+          ),
+        );
       }
       await _reload();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('حدث خطأ: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('حدث خطأ: $e')));
       }
     }
   }
@@ -209,14 +238,17 @@ class _ItemsScreenState extends State<ItemsScreen> {
       builder: (context) => AlertDialog(
         title: const Text('حذف الصنف؟'),
         content: Text(
-            'سيتم حذف «${item.name}» وكل حركاته في كل المخازن نهائياً.'),
+          'سيتم حذف «${item.name}» وكل حركاته في كل المخازن نهائياً.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -250,18 +282,26 @@ class _ItemsScreenState extends State<ItemsScreen> {
             else if (_items.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 40),
-                child: Text('لا توجد أصناف. أضف صنفاً بالزر بالأسفل.',
-                    textAlign: TextAlign.center),
+                child: Text(
+                  'لا توجد أصناف. أضف صنفاً بالزر بالأسفل.',
+                  textAlign: TextAlign.center,
+                ),
               )
             else
-              ..._items.map((item) => Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                          child: Text(item.name.characters.first)),
-                      title: Text(
-                          [if (item.code.isNotEmpty) item.code, item.name]
-                              .join(' • ')),
-                      subtitle: Text([
+              ..._items.map(
+                (item) => Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      child: Text(item.name.characters.first),
+                    ),
+                    title: Text(
+                      [
+                        if (item.code.isNotEmpty) item.code,
+                        item.name,
+                      ].join(' • '),
+                    ),
+                    subtitle: Text(
+                      [
                         'الوحدة: ${item.unit}',
                         if (item.category.isNotEmpty) item.category,
                         if (item.piecesPerCarton > 0)
@@ -276,8 +316,11 @@ class _ItemsScreenState extends State<ItemsScreen> {
                         if (item.defectBalance != 0)
                           'التالف: ${formatQty(item.defectBalance)}',
                         if (!item.isActive) 'معطل',
-                      ].join(' • ')),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      ].join(' • '),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         if (SamSession.can('edit'))
                           IconButton(
                             icon: const Icon(Icons.edit_outlined),
@@ -288,9 +331,11 @@ class _ItemsScreenState extends State<ItemsScreen> {
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _delete(item),
                           ),
-                      ]),
+                      ],
                     ),
-                  )),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

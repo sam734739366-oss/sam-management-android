@@ -63,10 +63,7 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
   Future<void> _run() async {
     setState(() => _busy = true);
     try {
-      final buckets = <String>[
-        if (_good) 'good',
-        if (_defect) 'defect',
-      ];
+      final buckets = <String>[if (_good) 'good', if (_defect) 'defect'];
       if (buckets.isEmpty) buckets.add('good');
       final res = await SmartReportsDb.instance.dailyReport(
         dateFrom: _from,
@@ -231,8 +228,10 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('الإجمالي حسب الوحدة',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      const Text(
+                        'الإجمالي حسب الوحدة',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 4),
                       for (final u in data.totalsByUnit)
                         Text(
@@ -248,8 +247,10 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
             if (visibleRows.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('لا توجد حركات أو أرصدة في الفترة المحددة.',
-                    textAlign: TextAlign.center),
+                child: Text(
+                  'لا توجد حركات أو أرصدة في الفترة المحددة.',
+                  textAlign: TextAlign.center,
+                ),
               )
             else
               SingleChildScrollView(
@@ -267,7 +268,10 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
                     for (final w in data.warehouses) ...[
                       DataColumn(label: Text('${w.name}\nوارد'), numeric: true),
                       DataColumn(label: Text('${w.name}\nصادر'), numeric: true),
-                      DataColumn(label: Text('${w.name}\nمتبقي'), numeric: true),
+                      DataColumn(
+                        label: Text('${w.name}\nمتبقي'),
+                        numeric: true,
+                      ),
                     ],
                     const DataColumn(label: Text('إجمالي وارد'), numeric: true),
                     const DataColumn(label: Text('إجمالي صادر'), numeric: true),
@@ -276,24 +280,30 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
                   ],
                   rows: [
                     for (final row in visibleRows)
-                      DataRow(cells: [
-                        DataCell(Text('${row.itemCode} — ${row.itemName}')),
-                        DataCell(Text(row.baseUnit)),
-                        if (_includeOpening)
-                          DataCell(Text('${row.totalOpening}')),
-                        for (final w in data.warehouses) ...[
-                          DataCell(Text('${row.cells[w.id]?.inQty ?? 0}')),
-                          DataCell(Text('${row.cells[w.id]?.outQty ?? 0}')),
-                          DataCell(Text('${row.cells[w.id]?.balance ?? 0}')),
+                      DataRow(
+                        cells: [
+                          DataCell(Text('${row.itemCode} — ${row.itemName}')),
+                          DataCell(Text(row.baseUnit)),
+                          if (_includeOpening)
+                            DataCell(Text('${row.totalOpening}')),
+                          for (final w in data.warehouses) ...[
+                            DataCell(Text('${row.cells[w.id]?.inQty ?? 0}')),
+                            DataCell(Text('${row.cells[w.id]?.outQty ?? 0}')),
+                            DataCell(Text('${row.cells[w.id]?.balance ?? 0}')),
+                          ],
+                          DataCell(Text('${row.totalIn}')),
+                          DataCell(Text('${row.totalOut}')),
+                          DataCell(
+                            Text(
+                              '${row.totalBalance}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          if (_showPacks) DataCell(Text(_packSummary(row))),
                         ],
-                        DataCell(Text('${row.totalIn}')),
-                        DataCell(Text('${row.totalOut}')),
-                        DataCell(Text(
-                          '${row.totalBalance}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        )),
-                        if (_showPacks) DataCell(Text(_packSummary(row))),
-                      ]),
+                      ),
                   ],
                 ),
               ),

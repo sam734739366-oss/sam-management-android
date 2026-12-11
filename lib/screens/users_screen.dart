@@ -85,8 +85,7 @@ class _UsersScreenState extends State<UsersScreen> {
                         border: const OutlineInputBorder(),
                       ),
                       validator: (v) {
-                        if (existing == null &&
-                            (v == null || v.length < 6)) {
+                        if (existing == null && (v == null || v.length < 6)) {
                           return '6 أحرف على الأقل';
                         }
                         if (v != null && v.isNotEmpty && v.length < 6) {
@@ -100,6 +99,7 @@ class _UsersScreenState extends State<UsersScreen> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            isExpanded: true,
                             initialValue: role,
                             decoration: const InputDecoration(
                               labelText: 'الدور',
@@ -107,9 +107,13 @@ class _UsersScreenState extends State<UsersScreen> {
                             ),
                             items: const [
                               DropdownMenuItem(
-                                  value: 'admin', child: Text('مدير')),
+                                value: 'admin',
+                                child: Text('مدير'),
+                              ),
                               DropdownMenuItem(
-                                  value: 'user', child: Text('مستخدم')),
+                                value: 'user',
+                                child: Text('مستخدم'),
+                              ),
                             ],
                             onChanged: (v) =>
                                 setDialogState(() => role = v ?? 'user'),
@@ -121,23 +125,24 @@ class _UsersScreenState extends State<UsersScreen> {
                             contentPadding: EdgeInsets.zero,
                             title: const Text('نشط'),
                             value: active,
-                            onChanged: (v) =>
-                                setDialogState(() => active = v),
+                            onChanged: (v) => setDialogState(() => active = v),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text('الشاشات المسموحة',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      'الشاشات المسموحة',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     Wrap(
                       spacing: 4,
                       children: [
                         for (final screen in samAllScreens)
                           FilterChip(
                             label: Text(samScreenLabels[screen] ?? screen),
-                            selected: role == 'admin' ||
-                                screens.contains(screen),
+                            selected:
+                                role == 'admin' || screens.contains(screen),
                             onSelected: role == 'admin'
                                 ? null
                                 : (selected) {
@@ -153,8 +158,10 @@ class _UsersScreenState extends State<UsersScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text('الصلاحيات',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      'الصلاحيات',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     Wrap(
                       spacing: 4,
                       children: [
@@ -166,7 +173,8 @@ class _UsersScreenState extends State<UsersScreen> {
                             onSelected: role == 'admin'
                                 ? null
                                 : (selected) => setDialogState(
-                                    () => perms[entry.key] = selected),
+                                    () => perms[entry.key] = selected,
+                                  ),
                           ),
                       ],
                     ),
@@ -177,8 +185,9 @@ class _UsersScreenState extends State<UsersScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -205,8 +214,7 @@ class _UsersScreenState extends State<UsersScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -218,11 +226,13 @@ class _UsersScreenState extends State<UsersScreen> {
         content: Text('سيُحذف المستخدم «${user.username}» نهائياً.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -232,8 +242,7 @@ class _UsersScreenState extends State<UsersScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -251,17 +260,21 @@ class _UsersScreenState extends State<UsersScreen> {
                 return Card(
                   child: ListTile(
                     leading: CircleAvatar(
-                      child: Icon(user.isAdmin
-                          ? Icons.admin_panel_settings_outlined
-                          : Icons.person_outline),
+                      child: Icon(
+                        user.isAdmin
+                            ? Icons.admin_panel_settings_outlined
+                            : Icons.person_outline,
+                      ),
                     ),
                     title: Text('${user.displayName} (${user.username})'),
-                    subtitle: Text([
-                      user.isAdmin ? 'مدير' : 'مستخدم',
-                      if (!user.isActive) 'موقوف',
-                      if (user.lastLogin.isNotEmpty)
-                        'آخر دخول: ${user.lastLogin}',
-                    ].join(' • ')),
+                    subtitle: Text(
+                      [
+                        user.isAdmin ? 'مدير' : 'مستخدم',
+                        if (!user.isActive) 'موقوف',
+                        if (user.lastLogin.isNotEmpty)
+                          'آخر دخول: ${user.lastLogin}',
+                      ].join(' • '),
+                    ),
                     trailing: PopupMenuButton<String>(
                       onSelected: (value) {
                         if (value == 'edit') {
@@ -271,10 +284,8 @@ class _UsersScreenState extends State<UsersScreen> {
                         }
                       },
                       itemBuilder: (context) => const [
-                        PopupMenuItem(
-                            value: 'edit', child: Text('تعديل')),
-                        PopupMenuItem(
-                            value: 'delete', child: Text('حذف')),
+                        PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                        PopupMenuItem(value: 'delete', child: Text('حذف')),
                       ],
                     ),
                     onTap: () => _showForm(user),

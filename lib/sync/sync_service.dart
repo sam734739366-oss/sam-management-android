@@ -13,8 +13,7 @@ import '../db/inventory_db.dart';
 /// معرف عميل ويب Google من بيئة البناء:
 /// `flutter build apk --dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com`
 /// بدونه تبقى مزامنة Drive معطلة برسالة واضحة، ويعمل التصدير/الاستيراد المحلي.
-const String googleWebClientId =
-    String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+const String googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
 
 const String _syncFileName = 'sam.db';
 const String _driveScope = 'https://www.googleapis.com/auth/drive.appdata';
@@ -32,8 +31,10 @@ abstract final class AutoSyncPrefs {
     );
   }
 
-  static Future<void> save(
-      {required bool enabled, required int intervalMinutes}) async {
+  static Future<void> save({
+    required bool enabled,
+    required int intervalMinutes,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(enabledKey, enabled);
     await prefs.setInt(intervalKey, intervalMinutes);
@@ -51,6 +52,50 @@ class SyncService {
 
   bool get driveConfigured => googleWebClientId.trim().isNotEmpty;
 
+  /// معرف عميل Google المحفوظ على الجهاز (يُدخل من الإعدادات بلا إعادة بناء)،
+  /// أو القيمة المضمّنة وقت البناء.
+  static const String clientIdKey = 'google_web_client_id';
+
+  Future<String> clientId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final stored = prefs.getString(clientIdKey)?.trim() ?? '';
+    if (stored.isNotEmpty) return stored;
+    return googleWebClientId.trim();
+  }
+
+  Future<bool> isDriveConfigured() async => (await clientId()).isNotEmpty;
+
+  /// حفظ معرف العميل من داخل التطبيق حتى لا يحتاج المستخدم إعادة بناء APK.
+  Future<void> saveClientId(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      await prefs.remove(clientIdKey);
+    } else {
+      await prefs.setString(clientIdKey, trimmed);
+    }
+  }
+
+  /// حساب Google المسجل حالياً للمزامنة، لعرضه في الشاشة.
+  String? get signedInEmail {
+    final cached = _cachedEmail;
+    return cached == null || cached.isEmpty ? null : cached;
+  }
+
+  static String? _cachedEmail;
+
+  /// قراءة الحساب المحفوظ من آخر مزامنة ناجحة.
+  Future<void> loadCachedAccount() async {
+    final prefs = await SharedPreferences.getInstance();
+    _cachedEmail = prefs.getString('google_account_email');
+  }
+
+  Future<void> _cacheAccount(String email) async {
+    _cachedEmail = email;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('google_account_email', email);
+  }
+
   static const String notConfiguredMessage =
       'مزامنة Google Drive غير مهيأة بعد. يلزم إعداد مشروع Google Cloud: '
       'تفعيل Drive API، وإنشاء بيانات دخول أندرويد (بحزمة التطبيق وبصمة SHA-1 '
@@ -58,8 +103,7 @@ class SyncService {
       'بناء APK. حتى ذلك يمكنك تصدير نسخة sam.db وحفظها في Google Drive يدوياً '
       'واستيرادها في أي جهاز.';
 
-  Future<Uint8List> exportBytes() =>
-      InventoryDb.instance.exportDatabaseBytes();
+  Future<Uint8List> exportBytes() => InventoryDb.instance.exportDatabaseBytes();
 
   Future<File> writeExportFile() async {
     final bytes = await exportBytes();
@@ -118,18 +162,22 @@ class SyncService {
   }
 
   Future<void> signOutDrive() async {
-    if (!driveConfigured) return;
+    if (!await isDriveConfigured()) return;
     await GoogleSignIn.instance.signOut();
+    _cachedEmail = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('google_account_email');
   }
 
   /// مزامنة كاملة: الأحدث تاريخاً يفوز، ثم يُرفع الملف الموحد.
   /// عند interactive=false (المزامنة التلقائية) لا تظهر أي واجهة دخول.
   Future<String> syncWithDrive({bool interactive = true}) async {
-    if (!driveConfigured) {
+    final clientIdValue = await clientId();
+    if (clientIdValue.isEmpty) {
       throw const FormatException(notConfiguredMessage);
     }
     final signIn = GoogleSignIn.instance;
-    await signIn.initialize(serverClientId: googleWebClientId);
+    await signIn.initialize(serverClientId: clientIdValue);
     final GoogleSignInAccount account;
     if (interactive) {
       account = await signIn.authenticate();
@@ -137,25 +185,30 @@ class SyncService {
       final lightweight = await signIn.attemptLightweightAuthentication();
       if (lightweight == null) {
         throw const FormatException(
-            'لا يوجد حساب Google مسجل للمزامنة التلقائية.');
+          'لا يوجد حساب Google مسجل للمزامنة التلقائية.',
+        );
       }
       account = lightweight;
     }
     final GoogleSignInClientAuthorization? authorization;
     if (interactive) {
-      authorization =
-          await account.authorizationClient.authorizeScopes(const [_driveScope]);
+      authorization = await account.authorizationClient.authorizeScopes(const [
+        _driveScope,
+      ]);
     } else {
-      authorization = await account.authorizationClient
-          .authorizationForScopes(const [_driveScope]);
+      authorization = await account.authorizationClient.authorizationForScopes(
+        const [_driveScope],
+      );
     }
     if (authorization == null) {
       throw const FormatException('لم تُمنح إذن Drive بعد لهذا الحساب.');
     }
+    await _cacheAccount(account.email);
     final token = authorization.accessToken;
     if (token.isEmpty) {
       throw const FormatException(
-          'تعذر الحصول على إذن الوصول إلى Google Drive.');
+        'تعذر الحصول على إذن الوصول إلى Google Drive.',
+      );
     }
     final headers = {
       'Authorization': 'Bearer $token',
@@ -170,10 +223,11 @@ class SyncService {
     final listRes = await http.get(listUri, headers: headers);
     if (listRes.statusCode != 200) {
       throw FormatException(
-          'فشل الاتصال بـ Google Drive (${listRes.statusCode}).');
+        'فشل الاتصال بـ Google Drive (${listRes.statusCode}).',
+      );
     }
-    final files = (jsonDecode(listRes.body) as Map<String, dynamic>)['files']
-            as List? ??
+    final files =
+        (jsonDecode(listRes.body) as Map<String, dynamic>)['files'] as List? ??
         const [];
     final remote = files.isEmpty ? null : files.first as Map<String, dynamic>;
     final remoteId = remote?['id'] as String?;
@@ -186,10 +240,13 @@ class SyncService {
     var note = '';
 
     if (remoteId != null && remoteModified != null) {
-      if (remoteModified.isAfter(localModified.add(const Duration(seconds: 3)))) {
+      if (remoteModified.isAfter(
+        localModified.add(const Duration(seconds: 3)),
+      )) {
         final downloadRes = await http.get(
           Uri.parse(
-              'https://www.googleapis.com/drive/v3/files/$remoteId?alt=media'),
+            'https://www.googleapis.com/drive/v3/files/$remoteId?alt=media',
+          ),
           headers: headers,
         );
         if (downloadRes.statusCode == 200 && downloadRes.bodyBytes.isNotEmpty) {
@@ -199,7 +256,8 @@ class SyncService {
               '${counts['items']} صنف، ${counts['moves']} حركة).';
         }
         throw FormatException(
-            'تعذر تنزيل نسخة Drive (${downloadRes.statusCode}).');
+          'تعذر تنزيل نسخة Drive (${downloadRes.statusCode}).',
+        );
       }
       note = 'نسخة هذا الجهاز أحدث — تم رفعها.';
     } else {
@@ -218,7 +276,8 @@ class SyncService {
       );
       if (createRes.statusCode != 200) {
         throw FormatException(
-            'تعذر إنشاء ملف المزامنة في Drive (${createRes.statusCode}).');
+          'تعذر إنشاء ملف المزامنة في Drive (${createRes.statusCode}).',
+        );
       }
       final createdId =
           (jsonDecode(createRes.body) as Map<String, dynamic>)['id'] as String?;
@@ -236,16 +295,21 @@ class SyncService {
   }
 
   Future<void> _upload(
-      Map<String, String> headers, String fileId, Uint8List payload) async {
+    Map<String, String> headers,
+    String fileId,
+    Uint8List payload,
+  ) async {
     final uploadRes = await http.patch(
       Uri.parse(
-          'https://www.googleapis.com/upload/drive/v3/files/$fileId?uploadType=media'),
+        'https://www.googleapis.com/upload/drive/v3/files/$fileId?uploadType=media',
+      ),
       headers: {...headers, 'Content-Type': 'application/octet-stream'},
       body: payload,
     );
     if (uploadRes.statusCode != 200) {
       throw FormatException(
-          'فشل رفع نسخة sam.db إلى Drive (${uploadRes.statusCode}).');
+        'فشل رفع نسخة sam.db إلى Drive (${uploadRes.statusCode}).',
+      );
     }
   }
 }

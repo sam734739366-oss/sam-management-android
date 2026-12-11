@@ -1,5 +1,6 @@
 import '../app/session.dart';
 import '../db/inventory_db.dart';
+
 import 'package:flutter/material.dart';
 
 /// شاشة تسجيل الدخول بنفس مستخدمي سطح المكتب (scrypt).
@@ -34,8 +35,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = '';
     });
     try {
-      final user = await InventoryDb.instance
-          .authenticate(_username.text.trim(), _password.text);
+      final user = await InventoryDb.instance.authenticate(
+        _username.text.trim(),
+        _password.text,
+      );
       if (user == null) {
         throw const FormatException('اسم المستخدم غير موجود');
       }
@@ -68,14 +71,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(Icons.inventory_2,
-                          size: 64, color: theme.colorScheme.primary),
+                      Icon(
+                        Icons.inventory_2,
+                        size: 64,
+                        color: theme.colorScheme.primary,
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         'نظام إدارة المخازن SAM',
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 24),
                       TextFormField(
@@ -100,23 +107,27 @@ class _LoginScreenState extends State<LoginScreen> {
                           prefixIcon: const Icon(Icons.lock_outline),
                           border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
-                            icon: Icon(_obscure
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined),
+                            icon: Icon(
+                              _obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
                             onPressed: () =>
                                 setState(() => _obscure = !_obscure),
                           ),
                         ),
-                        validator: (v) => v == null || v.isEmpty
-                            ? 'اكتب كلمة المرور'
-                            : null,
+                        validator: (v) =>
+                            v == null || v.isEmpty ? 'اكتب كلمة المرور' : null,
                       ),
                       if (_error.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        Text(_error,
-                            style: TextStyle(
-                                color: theme.colorScheme.error,
-                                fontWeight: FontWeight.bold)),
+                        Text(
+                          _error,
+                          style: TextStyle(
+                            color: theme.colorScheme.error,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ],
                       const SizedBox(height: 20),
                       FilledButton.icon(
@@ -125,8 +136,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
                             : const Icon(Icons.login),
                         label: const Text('دخول'),
                       ),

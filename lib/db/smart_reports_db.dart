@@ -222,10 +222,8 @@ class SmartReportsDb {
   static final SmartReportsDb instance = SmartReportsDb._();
 
   static String _today() => DateTime.now().toIso8601String().substring(0, 10);
-  static String _now() => DateTime.now()
-      .toIso8601String()
-      .replaceFirst('T', ' ')
-      .substring(0, 19);
+  static String _now() =>
+      DateTime.now().toIso8601String().replaceFirst('T', ' ').substring(0, 19);
   static int _int(dynamic v, [int f = 0]) =>
       v is num ? v.toInt() : (int.tryParse('${v ?? ''}') ?? f);
   static double _double(dynamic v, [double f = 0]) => v is num
@@ -233,7 +231,8 @@ class SmartReportsDb {
       : (double.tryParse('${v ?? ''}'.replaceAll(',', '')) ?? f);
   static String _str(dynamic v, [String f = '']) =>
       v == null ? f : v.toString();
-  static bool _validDate(String d) => RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(d);
+  static bool _validDate(String d) =>
+      RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(d);
 
   Future<DailyReportData> dailyReport({
     String dateFrom = '',
@@ -282,7 +281,8 @@ class SmartReportsDb {
     }
     if (partyIds.isNotEmpty) {
       extra.add(
-          'm.party_id IN (${List.filled(partyIds.length, '?').join(',')})');
+        'm.party_id IN (${List.filled(partyIds.length, '?').join(',')})',
+      );
       extraArgs.addAll(partyIds);
     }
     if (itemIds.isNotEmpty) {
@@ -291,7 +291,8 @@ class SmartReportsDb {
     }
     if (warehouseIds.isNotEmpty) {
       extra.add(
-          'm.warehouse_id IN (${List.filled(warehouseIds.length, '?').join(',')})');
+        'm.warehouse_id IN (${List.filled(warehouseIds.length, '?').join(',')})',
+      );
       extraArgs.addAll(warehouseIds);
     }
     final catWhere = categories.isNotEmpty
@@ -299,7 +300,8 @@ class SmartReportsDb {
         : '';
     final extraSql = extra.isNotEmpty ? 'AND ${extra.join(' AND ')}' : '';
 
-    final moveRows = await db.rawQuery('''
+    final moveRows = await db.rawQuery(
+      '''
       SELECT m.item_id AS itemId, m.warehouse_id AS warehouseId,
              SUM(CASE WHEN m.piece_delta > 0 THEN m.piece_delta ELSE 0 END) AS inQty,
              SUM(CASE WHEN m.piece_delta < 0 THEN -m.piece_delta ELSE 0 END) AS outQty
@@ -307,24 +309,32 @@ class SmartReportsDb {
       WHERE m.move_date BETWEEN ? AND ? AND m.bucket IN ($bPh)
         $custWhere $openWhere $extraSql $catWhere
       GROUP BY m.item_id, m.warehouse_id
-    ''', [from, to, ...validBuckets, ...extraArgs, ...categories]);
+    ''',
+      [from, to, ...validBuckets, ...extraArgs, ...categories],
+    );
 
-    final balRows = await db.rawQuery('''
+    final balRows = await db.rawQuery(
+      '''
       SELECT m.item_id AS itemId, m.warehouse_id AS warehouseId,
              SUM(m.piece_delta) AS balance
       FROM stock_moves m JOIN items i ON i.id = m.item_id
       WHERE m.bucket IN ($bPh) $custWhere $extraSql $catWhere
       GROUP BY m.item_id, m.warehouse_id
-    ''', [...validBuckets, ...extraArgs, ...categories]);
+    ''',
+      [...validBuckets, ...extraArgs, ...categories],
+    );
 
-    final openRows = await db.rawQuery('''
+    final openRows = await db.rawQuery(
+      '''
       SELECT m.item_id AS itemId, m.warehouse_id AS warehouseId,
              SUM(m.piece_delta) AS opening
       FROM stock_moves m JOIN items i ON i.id = m.item_id
       WHERE m.doc_type = 'opening' AND m.bucket IN ($bPh)
         $custWhere $extraSql $catWhere
       GROUP BY m.item_id, m.warehouse_id
-    ''', [...validBuckets, ...extraArgs, ...categories]);
+    ''',
+      [...validBuckets, ...extraArgs, ...categories],
+    );
 
     final mvMap = <String, ({int inQty, int outQty})>{};
     for (final r in moveRows) {
@@ -335,13 +345,15 @@ class SmartReportsDb {
     }
     final balMap = <String, int>{};
     for (final r in balRows) {
-      balMap['${_int(r['itemId'])}:${_int(r['warehouseId'])}'] =
-          _int(r['balance']);
+      balMap['${_int(r['itemId'])}:${_int(r['warehouseId'])}'] = _int(
+        r['balance'],
+      );
     }
     final openMap = <String, int>{};
     for (final r in openRows) {
-      openMap['${_int(r['itemId'])}:${_int(r['warehouseId'])}'] =
-          _int(r['opening']);
+      openMap['${_int(r['itemId'])}:${_int(r['warehouseId'])}'] = _int(
+        r['opening'],
+      );
     }
 
     final allWhs = await InventoryDb.instance.getWarehouses();
@@ -371,7 +383,10 @@ class SmartReportsDb {
 
     final rows = <DailyReportRow>[];
     final unitAgg =
-        <String, ({int items, int inQty, int outQty, int balance, int opening})>{};
+        <
+          String,
+          ({int items, int inQty, int outQty, int balance, int opening})
+        >{};
 
     for (final it in itemRows) {
       final itemId = _int(it['id']);
@@ -409,7 +424,8 @@ class SmartReportsDb {
       grandOpening += totalOpening;
 
       final baseUnit = _str(it['base_unit'], 'حبة');
-      final prevU = unitAgg[baseUnit] ??
+      final prevU =
+          unitAgg[baseUnit] ??
           (items: 0, inQty: 0, outQty: 0, balance: 0, opening: 0);
       unitAgg[baseUnit] = (
         items: prevU.items + 1,
@@ -419,22 +435,24 @@ class SmartReportsDb {
         opening: prevU.opening + totalOpening,
       );
 
-      rows.add(DailyReportRow(
-        itemId: itemId,
-        itemCode: _str(it['code']),
-        itemName: _str(it['name']),
-        baseUnit: baseUnit,
-        category: _str(it['category']),
-        perCarton: _int(it['perCarton']),
-        perBag: _int(it['perBag']),
-        unitLabel: _str(it['unitLabel']),
-        perUnit: _int(it['perUnit']),
-        cells: cells,
-        totalIn: totalIn,
-        totalOut: totalOut,
-        totalBalance: totalBalance,
-        totalOpening: totalOpening,
-      ));
+      rows.add(
+        DailyReportRow(
+          itemId: itemId,
+          itemCode: _str(it['code']),
+          itemName: _str(it['name']),
+          baseUnit: baseUnit,
+          category: _str(it['category']),
+          perCarton: _int(it['perCarton']),
+          perBag: _int(it['perBag']),
+          unitLabel: _str(it['unitLabel']),
+          perUnit: _int(it['perUnit']),
+          cells: cells,
+          totalIn: totalIn,
+          totalOut: totalOut,
+          totalBalance: totalBalance,
+          totalOpening: totalOpening,
+        ),
+      );
     }
 
     return DailyReportData(
@@ -476,22 +494,21 @@ class SmartReportsDb {
 
   Future<List<Map<String, Object?>>> listSmartProfiles() async {
     final db = await InventoryDb.instance.database;
-    final profiles =
-        await db.query('smart_profiles', orderBy: 'id');
+    final profiles = await db.query('smart_profiles', orderBy: 'id');
     final out = <Map<String, Object?>>[];
     for (final p in profiles) {
-      final items = await db.rawQuery('''
+      final items = await db.rawQuery(
+        '''
         SELECT m.id, m.role, m.item_id, m.source_kind,
                i.name AS itemName, i.code AS itemCode, i.base_unit AS baseUnit
         FROM smart_profile_items m
         JOIN items i ON i.id = m.item_id
         WHERE m.profile_id = ? AND m.active = 1
         ORDER BY m.id
-      ''', [p['id']]);
-      out.add({
-        ...p,
-        'items': items,
-      });
+      ''',
+        [p['id']],
+      );
+      out.add({...p, 'items': items});
     }
     return out;
   }
@@ -543,7 +560,8 @@ class SmartReportsDb {
       final itemRoles = rolesByItem.putIfAbsent(itemId, () => {});
       if (itemRoles.any((prev) => _rolesConflict(prev, role))) {
         throw const FormatException(
-            'لا يمكن ربط الصنف نفسه بأدوار متناقضة داخل القالب');
+          'لا يمكن ربط الصنف نفسه بأدوار متناقضة داخل القالب',
+        );
       }
       itemRoles.add(role);
 
@@ -551,7 +569,8 @@ class SmartReportsDb {
       final srcRoles = rolesByItemSource.putIfAbsent(srcKey, () => {});
       if (srcRoles.isNotEmpty && !srcRoles.contains(role)) {
         throw const FormatException(
-            'لا يمكن ربط الصنف نفسه ونوع المستند نفسه بأدوار مختلفة');
+          'لا يمكن ربط الصنف نفسه ونوع المستند نفسه بأدوار مختلفة',
+        );
       }
       srcRoles.add(role);
 
@@ -577,8 +596,11 @@ class SmartReportsDb {
           whereArgs: [id],
         );
         profileId = id;
-        await txn.delete('smart_profile_items',
-            where: 'profile_id = ?', whereArgs: [profileId]);
+        await txn.delete(
+          'smart_profile_items',
+          where: 'profile_id = ?',
+          whereArgs: [profileId],
+        );
       } else {
         profileId = await txn.insert('smart_profiles', {
           'name': trimmed,
@@ -608,10 +630,12 @@ class SmartReportsDb {
 
   Future<List<Map<String, Object?>>> listSmartPrices(int profileId) async {
     final db = await InventoryDb.instance.database;
-    return db.query('smart_prices',
-        where: 'profile_id = ?',
-        whereArgs: [profileId],
-        orderBy: 'valid_from DESC, id DESC');
+    return db.query(
+      'smart_prices',
+      where: 'profile_id = ?',
+      whereArgs: [profileId],
+      orderBy: 'valid_from DESC, id DESC',
+    );
   }
 
   Future<int> saveSmartPrice({
@@ -646,8 +670,7 @@ class SmartReportsDb {
       'updated_at': _now(),
     };
     if (id != null && id > 0) {
-      await db.update('smart_prices', values,
-          where: 'id = ?', whereArgs: [id]);
+      await db.update('smart_prices', values, where: 'id = ?', whereArgs: [id]);
       return id;
     }
     return db.insert('smart_prices', values);
@@ -660,13 +683,16 @@ class SmartReportsDb {
 
   Future<List<Map<String, Object?>>> listSmartTargets(int profileId) async {
     final db = await InventoryDb.instance.database;
-    return db.rawQuery('''
+    return db.rawQuery(
+      '''
       SELECT t.*, i.name AS itemName
       FROM smart_targets t
       LEFT JOIN items i ON i.id = t.item_id
       WHERE t.profile_id = ?
       ORDER BY t.valid_from DESC, t.id DESC
-    ''', [profileId]);
+    ''',
+      [profileId],
+    );
   }
 
   Future<int> saveSmartTarget({
@@ -683,7 +709,9 @@ class SmartReportsDb {
       throw const FormatException('حالة الخام يجب أن تكون new أو reworked');
     }
     if (defectRate < 0 || defectRate > 1) {
-      throw const FormatException('نسبة التالف المستهدفة يجب أن تكون بين 0 و 1');
+      throw const FormatException(
+        'نسبة التالف المستهدفة يجب أن تكون بين 0 و 1',
+      );
     }
     if (!_validDate(validFrom)) {
       throw const FormatException('تاريخ بداية الصلاحية غير صالح');
@@ -705,8 +733,12 @@ class SmartReportsDb {
       'updated_at': _now(),
     };
     if (id != null && id > 0) {
-      await db.update('smart_targets', values,
-          where: 'id = ?', whereArgs: [id]);
+      await db.update(
+        'smart_targets',
+        values,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
       return id;
     }
     return db.insert('smart_targets', values);
@@ -718,16 +750,22 @@ class SmartReportsDb {
   }
 
   Future<double?> _activeSmartPrice(
-      int profileId, String role, String atDate) async {
+    int profileId,
+    String role,
+    String atDate,
+  ) async {
     final db = await InventoryDb.instance.database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT amount FROM smart_prices
       WHERE profile_id = ? AND role = ?
         AND valid_from <= ?
         AND (valid_to IS NULL OR valid_to >= ?)
       ORDER BY valid_from DESC, id DESC
       LIMIT 1
-    ''', [profileId, role, atDate, atDate]);
+    ''',
+      [profileId, role, atDate, atDate],
+    );
     if (rows.isEmpty) return null;
     return _double(rows.first['amount']);
   }
@@ -744,14 +782,15 @@ class SmartReportsDb {
     final profiles = await listSmartProfiles();
     final profile = profiles.firstWhere(
       (p) => _int(p['id']) == profileId,
-      orElse: () => throw const FormatException('قالب التقارير الذكية غير موجود'),
+      orElse: () =>
+          throw const FormatException('قالب التقارير الذكية غير موجود'),
     );
-    final mappings =
-        (profile['items'] as List).cast<Map<String, Object?>>();
+    final mappings = (profile['items'] as List).cast<Map<String, Object?>>();
     final roleMap = <String, String>{};
     for (final m in mappings) {
-      roleMap['${_int(m['item_id'])}:${_str(m['source_kind'])}'] =
-          _str(m['role']);
+      roleMap['${_int(m['item_id'])}:${_str(m['source_kind'])}'] = _str(
+        m['role'],
+      );
     }
 
     final where = <String>[
@@ -822,52 +861,70 @@ class SmartReportsDb {
     final difference = issued - accounted;
     final producedBase = good + defectPre + defectPost;
     final yieldRate = issued > 0 ? (good / issued) * 100 : 0.0;
-    final defectRate =
-        producedBase > 0 ? ((defectPre + defectPost) / producedBase) * 100 : 0.0;
+    final defectRate = producedBase > 0
+        ? ((defectPre + defectPost) / producedBase) * 100
+        : 0.0;
 
     final priceDate = _validDate(dateTo) ? dateTo : _today();
-    final newCost =
-        await _activeSmartPrice(profileId, 'raw_new_cost', priceDate);
-    final reworkedCost =
-        await _activeSmartPrice(profileId, 'raw_reworked_cost', priceDate);
-    final goodPrice =
-        await _activeSmartPrice(profileId, 'good_sale_price', priceDate);
+    final newCost = await _activeSmartPrice(
+      profileId,
+      'raw_new_cost',
+      priceDate,
+    );
+    final reworkedCost = await _activeSmartPrice(
+      profileId,
+      'raw_reworked_cost',
+      priceDate,
+    );
+    final goodPrice = await _activeSmartPrice(
+      profileId,
+      'good_sale_price',
+      priceDate,
+    );
 
-    final rawCost = (rawNew * (newCost ?? 0)) +
+    final rawCost =
+        (rawNew * (newCost ?? 0)) +
         (rawReworked * (reworkedCost ?? newCost ?? 0));
     final prodValue = good * (goodPrice ?? 0);
     final margin = prodValue - rawCost;
 
     if (_validDate(dateFrom) && _validDate(dateTo)) {
-      await db.rawInsert('''
+      await db.rawInsert(
+        '''
         INSERT INTO smart_periods(profile_id, date_from, date_to, is_closed, mapping_json, updated_at)
         VALUES(?, ?, ?, ?, ?, ?)
         ON CONFLICT(profile_id, date_from, date_to) DO UPDATE SET
           is_closed = excluded.is_closed,
           mapping_json = excluded.mapping_json,
           updated_at = excluded.updated_at
-      ''', [
-        profileId,
-        dateFrom,
-        dateTo,
-        closed ? 1 : 0,
-        jsonEncode(mappings
-            .map((m) => {
-                  'role': m['role'],
-                  'item_id': m['item_id'],
-                  'source_kind': m['source_kind'],
-                })
-            .toList()),
-        _now(),
-      ]);
+      ''',
+        [
+          profileId,
+          dateFrom,
+          dateTo,
+          closed ? 1 : 0,
+          jsonEncode(
+            mappings
+                .map(
+                  (m) => {
+                    'role': m['role'],
+                    'item_id': m['item_id'],
+                    'source_kind': m['source_kind'],
+                  },
+                )
+                .toList(),
+          ),
+          _now(),
+        ],
+      );
     }
 
     final tolerance = _int(profile['tolerance']);
     final diffStatus = !closed && difference > 0
         ? 'خام تحت التشغيل (مفتوحة)'
         : difference.abs() <= tolerance
-            ? 'مطابق ضمن السماحية'
-            : (difference > 0 ? 'عجز غير مفسر' : 'زيادة');
+        ? 'مطابق ضمن السماحية'
+        : (difference > 0 ? 'عجز غير مفسر' : 'زيادة');
 
     return ReportResult(
       title: 'التقرير الذكي للإنتاج — ${profile['name']}',
@@ -876,9 +933,17 @@ class SmartReportsDb {
         ['خام جديد مصروف', '$rawNew', ''],
         ['خام محرز مصروف', '$rawReworked', ''],
         ['إجمالي الخام المصروف', '$issued', ''],
-        ['المنتج السليم', '$good', '${yieldRate.toStringAsFixed(1)}% نسبة الإنتاج'],
+        [
+          'المنتج السليم',
+          '$good',
+          '${yieldRate.toStringAsFixed(1)}% نسبة الإنتاج',
+        ],
         ['تالف قبل الإنتاج', '$defectPre', ''],
-        ['تالف بعد الإنتاج', '$defectPost', '${defectRate.toStringAsFixed(1)}% نسبة التالف'],
+        [
+          'تالف بعد الإنتاج',
+          '$defectPost',
+          '${defectRate.toStringAsFixed(1)}% نسبة التالف',
+        ],
         ['خام مرتجع', '$rawReturn', ''],
         ['إجمالي الكمية المفسرة', '$accounted', ''],
         ['الفرق (المصروف - المفسر)', '$difference', diffStatus],
@@ -959,7 +1024,8 @@ class SmartReportsDb {
           .subtract(Duration(days: horizonDays - 1))
           .toIso8601String()
           .substring(0, 10);
-      final rows = await db.rawQuery('''
+      final rows = await db.rawQuery(
+        '''
         SELECT i.code, i.name, i.base_unit,
                MIN(d.doc_date) AS firstDate,
                SUM(CASE WHEN d.doc_date BETWEEN ? AND ? THEN
@@ -971,13 +1037,16 @@ class SmartReportsDb {
         WHERE d.kind IN ('sale', 'sale_return') AND d.batch_id IS NULL AND d.doc_date <= ?
         GROUP BY i.id, i.code, i.name, i.base_unit
         ORDER BY windowNet DESC, i.name
-      ''', [startWindow, end, end]);
+      ''',
+        [startWindow, end, end],
+      );
 
       final out = <List<String>>[];
       for (final r in rows) {
         final first = DateTime.tryParse(_str(r['firstDate']));
-        final historyDays =
-            first == null ? 0 : endDate.difference(first).inDays + 1;
+        final historyDays = first == null
+            ? 0
+            : endDate.difference(first).inDays + 1;
         final net = _int(r['windowNet']);
         final enough = historyDays >= horizonDays;
         final daily = enough ? net / horizonDays : 0.0;
@@ -987,7 +1056,9 @@ class SmartReportsDb {
           _str(r['name']),
           _str(r['base_unit']),
           '$historyDays يوم',
-          baseForecast == null ? 'بيانات غير كافية' : '${(baseForecast * 0.9).round()}',
+          baseForecast == null
+              ? 'بيانات غير كافية'
+              : '${(baseForecast * 0.9).round()}',
           baseForecast == null ? '—' : '$baseForecast',
           baseForecast == null ? '—' : '${(baseForecast * 1.1).round()}',
         ]);
@@ -1028,8 +1099,18 @@ class SmartReportsDb {
       totalRet += _int(r['returned']);
     }
     return ReportResult(
-      title: page == 'ranking' ? 'ترتيب الأصناف بالمبيعات' : 'ملخص المبيعات والمرتجع الذكي',
-      columns: const ['الترتيب', 'الكود', 'الصنف', 'الوحدة', 'المبيعات', 'المرتجع', 'الصافي'],
+      title: page == 'ranking'
+          ? 'ترتيب الأصناف بالمبيعات'
+          : 'ملخص المبيعات والمرتجع الذكي',
+      columns: const [
+        'الترتيب',
+        'الكود',
+        'الصنف',
+        'الوحدة',
+        'المبيعات',
+        'المرتجع',
+        'الصافي',
+      ],
       rows: [
         for (var idx = 0; idx < rows.length; idx++)
           [

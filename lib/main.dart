@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'app/app_theme.dart';
 import 'app/session.dart';
 import 'models/inventory_item.dart';
 import 'screens/daily_report_screen.dart';
@@ -19,6 +20,7 @@ import 'screens/settings_screen.dart';
 import 'screens/smart_reports_screen.dart';
 import 'screens/sync_screen.dart';
 import 'screens/templates_screen.dart';
+import 'screens/update_dialog.dart';
 import 'screens/warehouses_screen.dart';
 import 'sync/sync_service.dart';
 
@@ -42,11 +44,19 @@ class WarehouseApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00695C)),
-        useMaterial3: true,
-        fontFamily: 'Amiri',
-      ),
+      theme: buildSamTheme(),
+      builder: (context, child) {
+        // نمنع تكبير خط النظام من كسر الحقول والأشرطة (يبقى حتى 120%).
+        final media = MediaQuery.of(context);
+        final scale = media.textScaler.clamp(
+          minScaleFactor: 0.9,
+          maxScaleFactor: 1.2,
+        );
+        return MediaQuery(
+          data: media.copyWith(textScaler: scale),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: const _AuthGate(),
     );
   }
@@ -231,10 +241,11 @@ class _HomeShellState extends State<_HomeShell> {
     _connectivitySub = null;
     final settings = await AutoSyncPrefs.load();
     if (!mounted || !settings.enabled) return;
-    final minutes =
-        settings.intervalMinutes < 5 ? 5 : settings.intervalMinutes;
-    _autoSyncTimer =
-        Timer.periodic(Duration(minutes: minutes), (_) => _maybeAutoSync());
+    final minutes = settings.intervalMinutes < 5 ? 5 : settings.intervalMinutes;
+    _autoSyncTimer = Timer.periodic(
+      Duration(minutes: minutes),
+      (_) => _maybeAutoSync(),
+    );
     _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
       final online = results.any((r) => r != ConnectivityResult.none);
       if (online) _maybeAutoSync();
@@ -242,7 +253,8 @@ class _HomeShellState extends State<_HomeShell> {
   }
 
   Future<void> _maybeAutoSync() async {
-    if (_autoSyncRunning || !SyncService.instance.driveConfigured) return;
+    if (_autoSyncRunning) return;
+    if (!await SyncService.instance.isDriveConfigured()) return;
     final last = _lastAutoSyncAttempt;
     if (last != null && DateTime.now().difference(last).inSeconds < 60) {
       return;
@@ -268,11 +280,13 @@ class _HomeShellState extends State<_HomeShell> {
         title: const Text('تسجيل الخروج؟'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('خروج')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('خروج'),
+          ),
         ],
       ),
     );
@@ -309,6 +323,11 @@ class _HomeShellState extends State<_HomeShell> {
                 title: Text(current.title),
                 actions: [
                   IconButton(
+                    tooltip: 'فحص التحديثات',
+                    onPressed: () => UpdateDialog.open(context),
+                    icon: const Icon(Icons.system_update_alt),
+                  ),
+                  IconButton(
                     tooltip: 'تحديث',
                     onPressed: _onChanged,
                     icon: const Icon(Icons.refresh),
@@ -323,9 +342,11 @@ class _HomeShellState extends State<_HomeShell> {
                 UserAccountsDrawerHeader(
                   accountName: Text(user?.displayName ?? ''),
                   accountEmail: Text(
-                      user?.isAdmin == true ? 'مدير النظام' : 'مستخدم'),
+                    user?.isAdmin == true ? 'مدير النظام' : 'مستخدم',
+                  ),
                   currentAccountPicture: const CircleAvatar(
-                      child: Icon(Icons.inventory_2, size: 32)),
+                    child: Icon(Icons.inventory_2, size: 32),
+                  ),
                 ),
                 Expanded(
                   child: ListView(
@@ -333,9 +354,11 @@ class _HomeShellState extends State<_HomeShell> {
                     children: [
                       for (var i = 0; i < entries.length; i++)
                         ListTile(
-                          leading: Icon(i == _index
-                              ? entries[i].selectedIcon
-                              : entries[i].icon),
+                          leading: Icon(
+                            i == _index
+                                ? entries[i].selectedIcon
+                                : entries[i].icon,
+                          ),
                           title: Text(entries[i].title),
                           selected: i == _index,
                           onTap: () {
@@ -347,6 +370,14 @@ class _HomeShellState extends State<_HomeShell> {
                   ),
                 ),
                 const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.system_update_alt),
+                  title: const Text('فحص التحديثات'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    UpdateDialog.open(this.context);
+                  },
+                ),
                 ListTile(
                   leading: const Icon(Icons.logout),
                   title: const Text('تسجيل الخروج'),
@@ -383,8 +414,9 @@ class _HomeShellState extends State<_HomeShell> {
                   _scaffoldKey.currentState?.openDrawer();
                   return;
                 }
-                final targetIndex =
-                    entries.indexWhere((e) => e.key == pinnedKeys[value]);
+                final targetIndex = entries.indexWhere(
+                  (e) => e.key == pinnedKeys[value],
+                );
                 if (targetIndex >= 0) {
                   setState(() => _index = targetIndex);
                 } else {

@@ -100,7 +100,9 @@ class InventoryItem {
       uuid: (map['uuid'] as String?) ?? '',
       code: (map['code'] as String?) ?? '',
       name: (map['name'] as String?) ?? '',
-      unit: ((map['unit'] ?? map['base_unit']) as String?)?.trim().isNotEmpty == true
+      unit:
+          ((map['unit'] ?? map['base_unit']) as String?)?.trim().isNotEmpty ==
+              true
           ? (map['unit'] ?? map['base_unit']) as String
           : 'حبة',
       category: (map['category'] as String?) ?? '',
@@ -165,8 +167,7 @@ class StockMovement {
 
   factory StockMovement.fromMap(Map<String, Object?> map) {
     final delta = (map['piece_delta'] as num?)?.toDouble();
-    final type = (map['type'] as String?) ??
-        ((delta ?? 0) < 0 ? 'out' : 'in');
+    final type = (map['type'] as String?) ?? ((delta ?? 0) < 0 ? 'out' : 'in');
     return StockMovement(
       id: (map['id'] as num).toInt(),
       uuid: (map['uuid'] as String?) ?? '',
@@ -218,13 +219,13 @@ class Party {
   }
 
   factory Party.fromMap(Map<String, Object?> map) => Party(
-        id: (map['id'] as num).toInt(),
-        name: (map['name'] as String?) ?? '',
-        phone: (map['phone'] as String?) ?? '',
-        type: (map['type'] as String?) ?? 'customer',
-        notes: (map['notes'] as String?) ?? '',
-        isActive: ((map['is_active'] as num?)?.toInt() ?? 1) == 1,
-      );
+    id: (map['id'] as num).toInt(),
+    name: (map['name'] as String?) ?? '',
+    phone: (map['phone'] as String?) ?? '',
+    type: (map['type'] as String?) ?? 'customer',
+    notes: (map['notes'] as String?) ?? '',
+    isActive: ((map['is_active'] as num?)?.toInt() ?? 1) == 1,
+  );
 }
 
 const List<String> samAllScreens = [
@@ -362,6 +363,10 @@ String formatMoney(num value) {
 double parseMoney(dynamic value) {
   if (value == null) return 0;
   if (value is num) return value.toDouble();
-  final cleaned = value.toString().replaceAll(',', '').replaceAll('٫', '.').trim();
+  final cleaned = value
+      .toString()
+      .replaceAll(',', '')
+      .replaceAll('٫', '.')
+      .trim();
   return double.tryParse(cleaned) ?? 0;
 }

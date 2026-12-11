@@ -80,59 +80,54 @@ class _ItemHistoryScreenState extends State<ItemHistoryScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : item == null
-              ? const Center(child: Text('الصنف غير موجود'))
-              : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Text(
-                      'المتبقي: ${formatQty(item.balance)} ${item.unit}',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'دخول ${formatQty(item.totalIn)} • خروج ${formatQty(item.totalOut)}'
-                      '${item.defectBalance != 0 ? ' • متبقي تالف ${formatQty(item.defectBalance)}' : ''}',
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'سجل الحركات',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (_movements.isEmpty)
-                      const Text('لا توجد حركات لهذا الصنف بعد.')
-                    else
-                      ..._movements.map(
-                        (m) => ListTile(
-                          leading: Icon(
-                            m.isIn
-                                ? Icons.arrow_downward
-                                : Icons.arrow_upward,
-                            color: m.isIn ? Colors.green : Colors.red,
-                          ),
-                          title: Text(
-                            '${m.isIn ? 'دخول' : 'خروج'} ${formatQty(m.quantity)} ${item.unit}'
-                            '${m.isDefect ? ' (تالف)' : ''}',
-                          ),
-                          subtitle: Text(
-                            [
-                              m.date,
-                              if (m.warehouseName.isNotEmpty) m.warehouseName,
-                              if (m.cartonQty > 0)
-                                '${formatQty(m.cartonQty)} كرتون',
-                              if (m.bagQty > 0) '${formatQty(m.bagQty)} كيس',
-                              if (m.note.isNotEmpty) m.note,
-                            ].join(' • '),
-                          ),
-                        ),
-                      ),
-                  ],
+          ? const Center(child: Text('الصنف غير موجود'))
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  'المتبقي: ${formatQty(item.balance)} ${item.unit}',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
+                Text(
+                  'دخول ${formatQty(item.totalIn)} • خروج ${formatQty(item.totalOut)}'
+                  '${item.defectBalance != 0 ? ' • متبقي تالف ${formatQty(item.defectBalance)}' : ''}',
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'سجل الحركات',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                if (_movements.isEmpty)
+                  const Text('لا توجد حركات لهذا الصنف بعد.')
+                else
+                  ..._movements.map(
+                    (m) => ListTile(
+                      leading: Icon(
+                        m.isIn ? Icons.arrow_downward : Icons.arrow_upward,
+                        color: m.isIn ? Colors.green : Colors.red,
+                      ),
+                      title: Text(
+                        '${m.isIn ? 'دخول' : 'خروج'} ${formatQty(m.quantity)} ${item.unit}'
+                        '${m.isDefect ? ' (تالف)' : ''}',
+                      ),
+                      subtitle: Text(
+                        [
+                          m.date,
+                          if (m.warehouseName.isNotEmpty) m.warehouseName,
+                          if (m.cartonQty > 0)
+                            '${formatQty(m.cartonQty)} كرتون',
+                          if (m.bagQty > 0) '${formatQty(m.bagQty)} كيس',
+                          if (m.note.isNotEmpty) m.note,
+                        ].join(' • '),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }

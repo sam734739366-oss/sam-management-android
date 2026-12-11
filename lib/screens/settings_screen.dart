@@ -4,6 +4,7 @@ import '../app/session.dart';
 import '../db/inventory_db.dart';
 import 'fiscal_screen.dart';
 import 'templates_screen.dart';
+import 'update_dialog.dart';
 import 'users_screen.dart';
 
 /// الإعدادات: بيانات الشركة، المستخدمون، السنوات المالية، قوالب الطباعة،
@@ -53,14 +54,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _saveCompany() async {
     setState(() => _saving = true);
     try {
-      await InventoryDb.instance.setSetting('company_name', _company.text.trim());
-      await InventoryDb.instance.setSetting('company_phone', _phone.text.trim());
-      await InventoryDb.instance
-          .setSetting('company_address', _address.text.trim());
+      await InventoryDb.instance.setSetting(
+        'company_name',
+        _company.text.trim(),
+      );
+      await InventoryDb.instance.setSetting(
+        'company_phone',
+        _phone.text.trim(),
+      );
+      await InventoryDb.instance.setSetting(
+        'company_address',
+        _address.text.trim(),
+      );
       await InventoryDb.instance.setSetting('currency', _currency.text.trim());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم حفظ بيانات الشركة.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('تم حفظ بيانات الشركة.')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -87,8 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   labelText: 'كلمة المرور الحالية',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) =>
-                    v == null || v.isEmpty ? 'مطلوبة' : null,
+                validator: (v) => v == null || v.isEmpty ? 'مطلوبة' : null,
               ),
               const SizedBox(height: 10),
               TextFormField(
@@ -98,9 +106,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   labelText: 'كلمة المرور الجديدة',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v == null || v.length < 6
-                    ? '6 أحرف على الأقل'
-                    : null,
+                validator: (v) =>
+                    v == null || v.length < 6 ? '6 أحرف على الأقل' : null,
               ),
               const SizedBox(height: 10),
               TextFormField(
@@ -110,17 +117,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   labelText: 'تأكيد كلمة المرور',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v != newPassword.text
-                    ? 'التأكيد لا يطابق'
-                    : null,
+                validator: (v) =>
+                    v != newPassword.text ? 'التأكيد لا يطابق' : null,
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
             onPressed: () {
               if (!formKey.currentState!.validate()) return;
@@ -140,12 +147,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         newPassword: newPassword.text,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم تغيير كلمة المرور.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('تم تغيير كلمة المرور.')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -156,11 +162,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: const Text('تسجيل الخروج؟'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('خروج')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('خروج'),
+          ),
         ],
       ),
     );
@@ -182,11 +190,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Card(
                   child: ListTile(
                     leading: const CircleAvatar(
-                        child: Icon(Icons.account_circle_outlined)),
+                      child: Icon(Icons.account_circle_outlined),
+                    ),
                     title: Text(user?.displayName ?? ''),
-                    subtitle: Text(user?.isAdmin == true
-                        ? 'مدير النظام — كل الصلاحيات'
-                        : 'مستخدم — ${user?.screens.length ?? 0} شاشات'),
+                    subtitle: Text(
+                      user?.isAdmin == true
+                          ? 'مدير النظام — كل الصلاحيات'
+                          : 'مستخدم — ${user?.screens.length ?? 0} شاشات',
+                    ),
                     trailing: TextButton(
                       onPressed: _changePassword,
                       child: const Text('كلمة المرور'),
@@ -202,25 +213,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           leading: const Icon(Icons.people_outline),
                           title: const Text('المستخدمون والصلاحيات'),
                           subtitle: const Text(
-                              'إضافة مستخدم، تحديد الشاشات وصلاحيات العرض والإضافة والتعديل والحذف'),
+                            'إضافة مستخدم، تحديد الشاشات وصلاحيات العرض والإضافة والتعديل والحذف',
+                          ),
                           trailing: const Icon(Icons.chevron_left),
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const UsersScreen()),
+                              builder: (_) => const UsersScreen(),
+                            ),
                           ),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.calendar_month_outlined),
                           title: const Text('السنوات المالية'),
-                          subtitle: const Text(
-                              'فترات الترقيم والترحيل السنوي'),
+                          subtitle: const Text('فترات الترقيم والترحيل السنوي'),
                           trailing: const Icon(Icons.chevron_left),
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const FiscalScreen()),
+                              builder: (_) => const FiscalScreen(),
+                            ),
                           ),
                         ),
                         const Divider(height: 1),
@@ -232,19 +245,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const TemplatesScreen()),
+                              builder: (_) => const TemplatesScreen(),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ],
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.system_update_alt),
+                    title: const Text('فحص التحديثات'),
+                    subtitle: const Text(
+                      'يتحقق من إصدار جديد على GitHub وينزّله ويثبّته من داخل التطبيق',
+                    ),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () => UpdateDialog.open(context),
+                  ),
+                ),
                 const SizedBox(height: 16),
-                Text('بيانات الشركة',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  'بيانات الشركة',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _company,

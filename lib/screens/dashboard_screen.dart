@@ -4,6 +4,7 @@ import '../app/session.dart';
 import '../db/inventory_db.dart';
 import '../models/sam_doc.dart';
 import 'document_editor_screen.dart';
+import '../app/app_theme.dart';
 import 'item_history_screen.dart';
 
 /// لوحة التحكم: إحصاءات المخزون والمستندات وآخر العمليات.
@@ -60,8 +61,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final lowStock =
-        (_stats['lowStock'] as List? ?? const []).cast<Map<String, Object?>>();
+    final lowStock = (_stats['lowStock'] as List? ?? const [])
+        .cast<Map<String, Object?>>();
     final recent = (_stats['recentDocuments'] as List? ?? const [])
         .cast<Map<String, Object?>>();
     final user = SamSession.user;
@@ -83,13 +84,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('أهلاً ${user?.displayName ?? ''}',
-                            style: const TextStyle(fontSize: 14)),
+                        Text(
+                          'أهلاً ${user?.displayName ?? ''}',
+                          style: const TextStyle(fontSize: 14),
+                        ),
                         const SizedBox(height: 2),
-                        const Text('لوحة تحكم SAM',
-                            style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold)),
+                        const Text(
+                          'لوحة تحكم SAM',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           'المخزون الجيد: ${_stats['good'] ?? 0} قطعة • '
@@ -115,41 +121,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
               runSpacing: 8,
               children: [
                 _StatChip(
-                    icon: Icons.category_outlined,
-                    label: 'أصناف',
-                    value: '${_stats['items'] ?? 0}'),
+                  icon: Icons.category_outlined,
+                  label: 'أصناف',
+                  value: '${_stats['items'] ?? 0}',
+                ),
                 _StatChip(
-                    icon: Icons.warehouse_outlined,
-                    label: 'مخازن',
-                    value: '${_stats['warehouses'] ?? 0}'),
+                  icon: Icons.warehouse_outlined,
+                  label: 'مخازن',
+                  value: '${_stats['warehouses'] ?? 0}',
+                ),
                 _StatChip(
-                    icon: Icons.people_outline,
-                    label: 'أطراف',
-                    value: '${_stats['parties'] ?? 0}'),
+                  icon: Icons.people_outline,
+                  label: 'أطراف',
+                  value: '${_stats['parties'] ?? 0}',
+                ),
                 _StatChip(
-                    icon: Icons.description_outlined,
-                    label: 'مستندات',
-                    value: '${_stats['documents'] ?? 0}'),
+                  icon: Icons.description_outlined,
+                  label: 'مستندات',
+                  value: '${_stats['documents'] ?? 0}',
+                ),
                 _StatChip(
-                    icon: Icons.local_shipping_outlined,
-                    label: 'دفعات عملاء',
-                    value: '${_stats['tolling'] ?? 0}'),
+                  icon: Icons.local_shipping_outlined,
+                  label: 'دفعات عملاء',
+                  value: '${_stats['tolling'] ?? 0}',
+                ),
                 _StatChip(
-                    icon: Icons.inventory_outlined,
-                    label: 'خام العملاء',
-                    value: '${_stats['customer'] ?? 0}'),
+                  icon: Icons.inventory_outlined,
+                  label: 'خام العملاء',
+                  value: '${_stats['customer'] ?? 0}',
+                ),
               ],
             ),
             const SizedBox(height: 18),
-            const Text('أصناف تحت حد التنبيه أو نافدة',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text(
+              'أصناف تحت حد التنبيه أو نافدة',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
             const SizedBox(height: 6),
             if (lowStock.isEmpty)
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('كل الأصناف فوق حد التنبيه.',
-                      textAlign: TextAlign.center),
+                  child: Text(
+                    'كل الأصناف فوق حد التنبيه.',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               )
             else
@@ -157,17 +173,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.warning_amber_outlined),
-                    title: Text(
-                        '${row['code']} — ${row['name']}'),
+                    title: Text('${row['code']} — ${row['name']}'),
                     subtitle: Text(
-                        'المتبقي: ${row['balance']} ${row['base_unit']}'
-                        '${((row['min_good_alert'] as num?)?.toInt() ?? 0) > 0 ? ' • حد التنبيه: ${row['min_good_alert']}' : ''}'),
+                      'المتبقي: ${row['balance']} ${row['base_unit']}'
+                      '${((row['min_good_alert'] as num?)?.toInt() ?? 0) > 0 ? ' • حد التنبيه: ${row['min_good_alert']}' : ''}',
+                    ),
                     onTap: () async {
                       await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => ItemHistoryScreen(
-                              itemId: (row['id'] as num).toInt()),
+                            itemId: (row['id'] as num).toInt(),
+                          ),
                         ),
                       );
                       _reload();
@@ -175,15 +192,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
             const SizedBox(height: 18),
-            const Text('آخر المستندات',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text(
+              'آخر المستندات',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
             const SizedBox(height: 6),
             if (recent.isEmpty)
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('لا توجد مستندات بعد.',
-                      textAlign: TextAlign.center),
+                  child: Text(
+                    'لا توجد مستندات بعد.',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               )
             else
@@ -191,21 +212,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Card(
                   child: ListTile(
                     leading: CircleAvatar(
-                      child: Text('${doc['kind']}'.isEmpty
-                          ? '؟'
-                          : samDocKindLabel('${doc['kind']}').characters.first),
+                      backgroundColor: docKindColor('${doc['kind']}')
+                          .withValues(alpha: 0.14),
+                      child: Text(
+                        '${doc['kind']}'.isEmpty
+                            ? '؟'
+                            : samDocKindLabel('${doc['kind']}')
+                                  .characters
+                                  .first,
+                        style: TextStyle(
+                          color: docKindColor('${doc['kind']}'),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                     title: Text('${doc['doc_no']}'),
-                    subtitle: Text([
-                      samDocKindLabel('${doc['kind']}'),
-                      '${doc['doc_date']}',
-                      if ('${doc['partyName'] ?? ''}'.isNotEmpty)
-                        '${doc['partyName']}',
-                      '${doc['pieces']} قطعة',
-                    ].join(' • ')),
+                    subtitle: Text(
+                      [
+                        samDocKindLabel('${doc['kind']}'),
+                        '${doc['doc_date']}',
+                        if ('${doc['partyName'] ?? ''}'.isNotEmpty)
+                          '${doc['partyName']}',
+                        '${doc['pieces']} قطعة',
+                      ].join(' • '),
+                    ),
                     trailing: const Icon(Icons.chevron_left),
-                    onTap: () => _openDoc(
-                        (doc['id'] as num).toInt(), '${doc['kind']}'),
+                    onTap: () =>
+                        _openDoc((doc['id'] as num).toInt(), '${doc['kind']}'),
                   ),
                 ),
           ],
@@ -244,9 +277,13 @@ class _StatChip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label, style: const TextStyle(fontSize: 11)),
-              Text(value,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold)),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
         ],

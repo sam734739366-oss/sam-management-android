@@ -25,8 +25,10 @@ class _PartiesScreenState extends State<PartiesScreen> {
   }
 
   Future<void> _reload() async {
-    final parties = await InventoryDb.instance
-        .getParties(search: _search, type: _type);
+    final parties = await InventoryDb.instance.getParties(
+      search: _search,
+      type: _type,
+    );
     if (!mounted) return;
     setState(() {
       _parties = parties;
@@ -58,9 +60,8 @@ class _PartiesScreenState extends State<PartiesScreen> {
                       labelText: 'الاسم *',
                       border: OutlineInputBorder(),
                     ),
-                    validator: (v) => v == null || v.trim().isEmpty
-                        ? 'اكتب اسم الطرف'
-                        : null,
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'اكتب اسم الطرف' : null,
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
@@ -73,18 +74,19 @@ class _PartiesScreenState extends State<PartiesScreen> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: type,
                     decoration: const InputDecoration(
                       labelText: 'النوع',
                       border: OutlineInputBorder(),
                     ),
                     items: const [
+                      DropdownMenuItem(value: 'customer', child: Text('عميل')),
+                      DropdownMenuItem(value: 'supplier', child: Text('مورد')),
                       DropdownMenuItem(
-                          value: 'customer', child: Text('عميل')),
-                      DropdownMenuItem(
-                          value: 'supplier', child: Text('مورد')),
-                      DropdownMenuItem(
-                          value: 'both', child: Text('عميل ومورد')),
+                        value: 'both',
+                        child: Text('عميل ومورد'),
+                      ),
                     ],
                     onChanged: (v) =>
                         setDialogState(() => type = v ?? 'customer'),
@@ -111,8 +113,9 @@ class _PartiesScreenState extends State<PartiesScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -135,20 +138,21 @@ class _PartiesScreenState extends State<PartiesScreen> {
           isActive: active,
         );
       } else {
-        await InventoryDb.instance.updateParty(Party(
-          id: existing.id,
-          name: name.text,
-          phone: phone.text,
-          type: type,
-          notes: notes.text,
-          isActive: active,
-        ));
+        await InventoryDb.instance.updateParty(
+          Party(
+            id: existing.id,
+            name: name.text,
+            phone: phone.text,
+            type: type,
+            notes: notes.text,
+            isActive: active,
+          ),
+        );
       }
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -157,14 +161,18 @@ class _PartiesScreenState extends State<PartiesScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('حذف الطرف؟'),
-        content: Text('سيُحذف «${party.name}» نهائياً إن لم يكن مرتبطاً بمستندات.'),
+        content: Text(
+          'سيُحذف «${party.name}» نهائياً إن لم يكن مرتبطاً بمستندات.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -174,8 +182,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -186,9 +193,10 @@ class _PartiesScreenState extends State<PartiesScreen> {
         title: const Text('العملاء والموردون'),
         actions: [
           IconButton(
-              onPressed: _reload,
-              icon: const Icon(Icons.refresh),
-              tooltip: 'تحديث'),
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'تحديث',
+          ),
         ],
       ),
       body: Column(
@@ -229,52 +237,60 @@ class _PartiesScreenState extends State<PartiesScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _parties.isEmpty
-                    ? const Center(child: Text('لا توجد أطراف مطابقة.'))
-                    : RefreshIndicator(
-                        onRefresh: _reload,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
-                          itemCount: _parties.length,
-                          itemBuilder: (context, index) {
-                            final party = _parties[index];
-                            return Card(
-                              child: ListTile(
-                                enabled: party.isActive,
-                                leading: CircleAvatar(
-                                  child: Icon(party.type == 'supplier'
-                                      ? Icons.local_shipping_outlined
-                                      : Icons.person_outline),
-                                ),
-                                title: Text(party.name),
-                                subtitle: Text([
-                                  party.typeLabel,
-                                  if (party.phone.isNotEmpty) party.phone,
-                                  if (!party.isActive) 'موقوف',
-                                  if (party.notes.isNotEmpty) party.notes,
-                                ].join(' • ')),
-                                trailing: PopupMenuButton<String>(
-                                  onSelected: (value) {
-                                    if (value == 'edit') {
-                                      _showForm(party);
-                                    } else {
-                                      _delete(party);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    if (SamSession.can('edit'))
-                                      const PopupMenuItem(
-                                          value: 'edit', child: Text('تعديل')),
-                                    if (SamSession.can('delete'))
-                                      const PopupMenuItem(
-                                          value: 'delete', child: Text('حذف')),
-                                  ],
-                                ),
-                                onTap: () => _showForm(party),
+                ? const Center(child: Text('لا توجد أطراف مطابقة.'))
+                : RefreshIndicator(
+                    onRefresh: _reload,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+                      itemCount: _parties.length,
+                      itemBuilder: (context, index) {
+                        final party = _parties[index];
+                        return Card(
+                          child: ListTile(
+                            enabled: party.isActive,
+                            leading: CircleAvatar(
+                              child: Icon(
+                                party.type == 'supplier'
+                                    ? Icons.local_shipping_outlined
+                                    : Icons.person_outline,
                               ),
-                            );
-                          },
-                        ),
-                      ),
+                            ),
+                            title: Text(party.name),
+                            subtitle: Text(
+                              [
+                                party.typeLabel,
+                                if (party.phone.isNotEmpty) party.phone,
+                                if (!party.isActive) 'موقوف',
+                                if (party.notes.isNotEmpty) party.notes,
+                              ].join(' • '),
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  _showForm(party);
+                                } else {
+                                  _delete(party);
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                if (SamSession.can('edit'))
+                                  const PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('تعديل'),
+                                  ),
+                                if (SamSession.can('delete'))
+                                  const PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('حذف'),
+                                  ),
+                              ],
+                            ),
+                            onTap: () => _showForm(party),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),

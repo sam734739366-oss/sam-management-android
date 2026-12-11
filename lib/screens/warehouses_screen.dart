@@ -47,50 +47,59 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextFormField(
-                controller: code,
-                decoration: const InputDecoration(
-                    labelText: 'الكود (اختياري عند الإضافة)'),
-              ),
-              TextFormField(
-                controller: name,
-                decoration: const InputDecoration(labelText: 'الاسم'),
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'اكتب اسم المخزن' : null,
-              ),
-              StatefulBuilder(
-                builder: (context, setDialogState) => DropdownButtonFormField<String>(
-                  initialValue: kind,
-                  decoration: const InputDecoration(labelText: 'النوع'),
-                  items: const [
-                    DropdownMenuItem(value: 'main', child: Text('رئيسي')),
-                    DropdownMenuItem(value: 'sub', child: Text('فرعي')),
-                  ],
-                  onChanged: (v) => setDialogState(() => kind = v ?? 'main'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: code,
+                  decoration: const InputDecoration(
+                    labelText: 'الكود (اختياري عند الإضافة)',
+                  ),
                 ),
-              ),
-              TextFormField(
-                controller: location,
-                decoration: const InputDecoration(labelText: 'الموقع'),
-              ),
-              TextFormField(
-                controller: note,
-                decoration: const InputDecoration(labelText: 'ملاحظة'),
-              ),
-            ]),
+                TextFormField(
+                  controller: name,
+                  decoration: const InputDecoration(labelText: 'الاسم'),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? 'اكتب اسم المخزن' : null,
+                ),
+                StatefulBuilder(
+                  builder: (context, setDialogState) =>
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: kind,
+                        decoration: const InputDecoration(labelText: 'النوع'),
+                        items: const [
+                          DropdownMenuItem(value: 'main', child: Text('رئيسي')),
+                          DropdownMenuItem(value: 'sub', child: Text('فرعي')),
+                        ],
+                        onChanged: (v) =>
+                            setDialogState(() => kind = v ?? 'main'),
+                      ),
+                ),
+                TextFormField(
+                  controller: location,
+                  decoration: const InputDecoration(labelText: 'الموقع'),
+                ),
+                TextFormField(
+                  controller: note,
+                  decoration: const InputDecoration(labelText: 'ملاحظة'),
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                Navigator.pop(context, true);
-              },
-              child: const Text('حفظ')),
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(context, true);
+            },
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -105,17 +114,19 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
           note: note.text,
         );
       } else {
-        await InventoryDb.instance.updateWarehouse(Warehouse(
-          id: existing.id,
-          uuid: existing.uuid,
-          code: code.text,
-          name: name.text,
-          kind: kind,
-          location: location.text,
-          note: note.text,
-          isActive: existing.isActive,
-          updatedAt: existing.updatedAt,
-        ));
+        await InventoryDb.instance.updateWarehouse(
+          Warehouse(
+            id: existing.id,
+            uuid: existing.uuid,
+            code: code.text,
+            name: name.text,
+            kind: kind,
+            location: location.text,
+            note: note.text,
+            isActive: existing.isActive,
+            updatedAt: existing.updatedAt,
+          ),
+        );
       }
       await _reload();
     } on FormatException catch (e) {
@@ -126,8 +137,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
   }
 
   void _message(String text) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _delete(Warehouse warehouse) async {
@@ -138,11 +148,13 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
         content: Text('سيتم حذف مخزن «${warehouse.name}».'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -168,22 +180,30 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
             else if (_warehouses.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 40),
-                child: Text('لا توجد مخازن. أضف مخزناً بالزر بالأسفل.',
-                    textAlign: TextAlign.center),
+                child: Text(
+                  'لا توجد مخازن. أضف مخزناً بالزر بالأسفل.',
+                  textAlign: TextAlign.center,
+                ),
               )
             else
-              ..._warehouses.map((w) => Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.warehouse_outlined),
-                      title: Text(
-                          [if (w.code.isNotEmpty) w.code, w.name].join(' • ')),
-                      subtitle: Text([
+              ..._warehouses.map(
+                (w) => Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.warehouse_outlined),
+                    title: Text(
+                      [if (w.code.isNotEmpty) w.code, w.name].join(' • '),
+                    ),
+                    subtitle: Text(
+                      [
                         w.kindLabel,
                         if (w.location.isNotEmpty) w.location,
                         if (w.note.isNotEmpty) w.note,
                         if (!w.isActive) 'معطل',
-                      ].join(' • ')),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      ].join(' • '),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         if (SamSession.can('edit'))
                           IconButton(
                             icon: const Icon(Icons.edit_outlined),
@@ -194,9 +214,11 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _delete(w),
                           ),
-                      ]),
+                      ],
                     ),
-                  )),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

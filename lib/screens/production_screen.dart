@@ -20,8 +20,14 @@ class ProductionScreen extends StatelessWidget {
             isScrollable: true,
             tabs: [
               Tab(text: 'صرف خام', icon: Icon(Icons.outbox_outlined)),
-              Tab(text: 'استلام إنتاج', icon: Icon(Icons.precision_manufacturing_outlined)),
-              Tab(text: 'دفعات العملاء', icon: Icon(Icons.local_shipping_outlined)),
+              Tab(
+                text: 'استلام إنتاج',
+                icon: Icon(Icons.precision_manufacturing_outlined),
+              ),
+              Tab(
+                text: 'دفعات العملاء',
+                icon: Icon(Icons.local_shipping_outlined),
+              ),
               Tab(text: 'الأرشيف', icon: Icon(Icons.archive_outlined)),
               Tab(text: 'الهوالك', icon: Icon(Icons.delete_sweep_outlined)),
             ],
@@ -30,13 +36,15 @@ class ProductionScreen extends StatelessWidget {
         body: const TabBarView(
           children: [
             DocumentsScreen(
-                fixedKind: 'prod_issue',
-                showKindPicker: false,
-                showAppBar: false),
+              fixedKind: 'prod_issue',
+              showKindPicker: false,
+              showAppBar: false,
+            ),
             DocumentsScreen(
-                fixedKind: 'prod_receipt',
-                showKindPicker: false,
-                showAppBar: false),
+              fixedKind: 'prod_receipt',
+              showKindPicker: false,
+              showAppBar: false,
+            ),
             TollingTab(),
             ArchiveTab(),
             ScrapTab(),
@@ -92,25 +100,33 @@ class _TollingTabState extends State<TollingTab> {
     final parties = await InventoryDb.instance.getParties(type: 'customer');
     if (!mounted) return;
     final date = TextEditingController(
-        text: '${existing?['doc_date'] ?? DateTime.now().toIso8601String().substring(0, 10)}');
-    final pieces =
-        TextEditingController(text: '${existing?['pieces_in'] ?? ''}'.trim());
-    final bags =
-        TextEditingController(text: '${existing?['bags_in'] ?? ''}'.trim());
-    final note =
-        TextEditingController(text: '${existing?['note'] ?? ''}'.trim());
+      text:
+          '${existing?['doc_date'] ?? DateTime.now().toIso8601String().substring(0, 10)}',
+    );
+    final pieces = TextEditingController(
+      text: '${existing?['pieces_in'] ?? ''}'.trim(),
+    );
+    final bags = TextEditingController(
+      text: '${existing?['bags_in'] ?? ''}'.trim(),
+    );
+    final note = TextEditingController(
+      text: '${existing?['note'] ?? ''}'.trim(),
+    );
     int? partyId = (existing?['party_id'] as num?)?.toInt();
     int? itemId = (existing?['raw_item_id'] as num?)?.toInt();
-    int? warehouseId = (existing?['warehouse_id'] as num?)?.toInt() ??
+    int? warehouseId =
+        (existing?['warehouse_id'] as num?)?.toInt() ??
         (warehouses.isNotEmpty ? warehouses.first.id : null);
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(existing == null
-              ? 'دفعة خام عميل جديدة'
-              : 'تعديل دفعة ${existing['doc_no']}'),
+          title: Text(
+            existing == null
+                ? 'دفعة خام عميل جديدة'
+                : 'تعديل دفعة ${existing['doc_no']}',
+          ),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -127,7 +143,9 @@ class _TollingTabState extends State<TollingTab> {
                     items: [
                       for (final party in parties)
                         DropdownMenuItem(
-                            value: party.id, child: Text(party.name)),
+                          value: party.id,
+                          child: Text(party.name),
+                        ),
                     ],
                     onChanged: (v) => setDialogState(() => partyId = v),
                   ),
@@ -142,14 +160,18 @@ class _TollingTabState extends State<TollingTab> {
                     items: [
                       for (final item in items)
                         DropdownMenuItem(
-                            value: item.id,
-                            child: Text('${item.code} — ${item.name}',
-                                overflow: TextOverflow.ellipsis)),
+                          value: item.id,
+                          child: Text(
+                            '${item.code} — ${item.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                     ],
                     onChanged: (v) => setDialogState(() => itemId = v),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int>(
+                    isExpanded: true,
                     initialValue: warehouseId,
                     decoration: const InputDecoration(
                       labelText: 'المخزن *',
@@ -159,8 +181,7 @@ class _TollingTabState extends State<TollingTab> {
                       for (final wh in warehouses)
                         DropdownMenuItem(value: wh.id, child: Text(wh.name)),
                     ],
-                    onChanged: (v) =>
-                        setDialogState(() => warehouseId = v),
+                    onChanged: (v) => setDialogState(() => warehouseId = v),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -175,8 +196,8 @@ class _TollingTabState extends State<TollingTab> {
                           ),
                           validator: (v) =>
                               (int.tryParse(v?.trim() ?? '') ?? 0) <= 0
-                                  ? 'أدخل عدداً'
-                                  : null,
+                              ? 'أدخل عدداً'
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -205,8 +226,7 @@ class _TollingTabState extends State<TollingTab> {
                         lastDate: DateTime(2100),
                       );
                       if (picked != null) {
-                        date.text =
-                            picked.toIso8601String().substring(0, 10);
+                        date.text = picked.toIso8601String().substring(0, 10);
                       }
                     },
                     decoration: const InputDecoration(
@@ -229,8 +249,9 @@ class _TollingTabState extends State<TollingTab> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -260,8 +281,7 @@ class _TollingTabState extends State<TollingTab> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -271,14 +291,17 @@ class _TollingTabState extends State<TollingTab> {
       builder: (context) => AlertDialog(
         title: const Text('حذف الدفعة؟'),
         content: Text(
-            'تُحذف دفعة ${order['doc_no']} فقط بعد حذف كل المستندات المرتبطة بها.'),
+          'تُحذف دفعة ${order['doc_no']} فقط بعد حذف كل المستندات المرتبطة بها.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -288,8 +311,7 @@ class _TollingTabState extends State<TollingTab> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -299,61 +321,68 @@ class _TollingTabState extends State<TollingTab> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _orders.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                        'لا توجد دفعات عملاء.\nسجّل استلام الخام من عميل ليبدأ النفخ.',
-                        textAlign: TextAlign.center),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _reload,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-                    itemCount: _orders.length,
-                    itemBuilder: (context, index) {
-                      final order = _orders[index];
-                      final status = '${order['status'] ?? 'received'}';
-                      final remaining = order['remaining'] ?? 0;
-                      final toDeliver = order['toDeliver'] ?? 0;
-                      return Card(
-                        child: ListTile(
-                          leading: const CircleAvatar(
-                              child: Icon(Icons.local_shipping_outlined)),
-                          title: Text(
-                              '${order['doc_no']} — ${order['partyName']}'),
-                          subtitle: Text([
-                            '${order['doc_date']}',
-                            '${order['rawName']}',
-                            'مستلم: ${order['pieces_in']}',
-                            'متبقٍ خام: $remaining',
-                            'جاهز: $toDeliver',
-                            _statusLabel(status),
-                          ].join(' • ')),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (value) {
-                              if (value == 'edit') {
-                                _showForm(order);
-                              } else {
-                                _delete(order);
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              if (SamSession.can('edit'))
-                                const PopupMenuItem(
-                                    value: 'edit', child: Text('تعديل')),
-                              if (SamSession.can('delete'))
-                                const PopupMenuItem(
-                                    value: 'delete', child: Text('حذف')),
-                            ],
-                          ),
-                          onTap: () => _showForm(order),
-                        ),
-                      );
-                    },
-                  ),
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'لا توجد دفعات عملاء.\nسجّل استلام الخام من عميل ليبدأ النفخ.',
+                  textAlign: TextAlign.center,
                 ),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                itemCount: _orders.length,
+                itemBuilder: (context, index) {
+                  final order = _orders[index];
+                  final status = '${order['status'] ?? 'received'}';
+                  final remaining = order['remaining'] ?? 0;
+                  final toDeliver = order['toDeliver'] ?? 0;
+                  return Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.local_shipping_outlined),
+                      ),
+                      title: Text('${order['doc_no']} — ${order['partyName']}'),
+                      subtitle: Text(
+                        [
+                          '${order['doc_date']}',
+                          '${order['rawName']}',
+                          'مستلم: ${order['pieces_in']}',
+                          'متبقٍ خام: $remaining',
+                          'جاهز: $toDeliver',
+                          _statusLabel(status),
+                        ].join(' • '),
+                      ),
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (value) {
+                          if (value == 'edit') {
+                            _showForm(order);
+                          } else {
+                            _delete(order);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          if (SamSession.can('edit'))
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Text('تعديل'),
+                            ),
+                          if (SamSession.can('delete'))
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Text('حذف'),
+                            ),
+                        ],
+                      ),
+                      onTap: () => _showForm(order),
+                    ),
+                  );
+                },
+              ),
+            ),
       floatingActionButton: SamSession.can('add')
           ? FloatingActionButton.extended(
               onPressed: () => _showForm(),
@@ -395,22 +424,31 @@ class _ArchiveTabState extends State<ArchiveTab> {
     final items = await InventoryDb.instance.getItemsWithBalance();
     if (!mounted) return;
     final date = TextEditingController(
-        text: '${existing?['doc_date'] ?? DateTime.now().toIso8601String().substring(0, 10)}');
+      text:
+          '${existing?['doc_date'] ?? DateTime.now().toIso8601String().substring(0, 10)}',
+    );
     final shift = TextEditingController(text: '${existing?['shift'] ?? ''}');
-    final machine =
-        TextEditingController(text: '${existing?['machine'] ?? ''}');
-    final cartons =
-        TextEditingController(text: '${existing?['cartons'] ?? ''}'.trim());
-    final bags =
-        TextEditingController(text: '${existing?['bags'] ?? ''}'.trim());
-    final good =
-        TextEditingController(text: '${existing?['good'] ?? ''}'.trim());
-    final defect =
-        TextEditingController(text: '${existing?['defect'] ?? ''}'.trim());
-    final pieces =
-        TextEditingController(text: '${existing?['pieces'] ?? ''}'.trim());
-    final note =
-        TextEditingController(text: '${existing?['note'] ?? ''}'.trim());
+    final machine = TextEditingController(
+      text: '${existing?['machine'] ?? ''}',
+    );
+    final cartons = TextEditingController(
+      text: '${existing?['cartons'] ?? ''}'.trim(),
+    );
+    final bags = TextEditingController(
+      text: '${existing?['bags'] ?? ''}'.trim(),
+    );
+    final good = TextEditingController(
+      text: '${existing?['good'] ?? ''}'.trim(),
+    );
+    final defect = TextEditingController(
+      text: '${existing?['defect'] ?? ''}'.trim(),
+    );
+    final pieces = TextEditingController(
+      text: '${existing?['pieces'] ?? ''}'.trim(),
+    );
+    final note = TextEditingController(
+      text: '${existing?['note'] ?? ''}'.trim(),
+    );
     int? rawId = (existing?['raw_item_id'] as num?)?.toInt();
     int? productId = (existing?['product_item_id'] as num?)?.toInt();
     final formKey = GlobalKey<FormState>();
@@ -418,9 +456,9 @@ class _ArchiveTabState extends State<ArchiveTab> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(existing == null
-              ? 'سجل إنتاج جديد'
-              : 'تعديل ${existing['doc_no']}'),
+          title: Text(
+            existing == null ? 'سجل إنتاج جديد' : 'تعديل ${existing['doc_no']}',
+          ),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -436,12 +474,17 @@ class _ArchiveTabState extends State<ArchiveTab> {
                     ),
                     items: [
                       const DropdownMenuItem<int?>(
-                          value: null, child: Text('بدون')),
+                        value: null,
+                        child: Text('بدون'),
+                      ),
                       for (final item in items)
                         DropdownMenuItem(
-                            value: item.id,
-                            child: Text('${item.code} — ${item.name}',
-                                overflow: TextOverflow.ellipsis)),
+                          value: item.id,
+                          child: Text(
+                            '${item.code} — ${item.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                     ],
                     onChanged: (v) => setDialogState(() => rawId = v),
                   ),
@@ -455,12 +498,17 @@ class _ArchiveTabState extends State<ArchiveTab> {
                     ),
                     items: [
                       const DropdownMenuItem<int?>(
-                          value: null, child: Text('بدون')),
+                        value: null,
+                        child: Text('بدون'),
+                      ),
                       for (final item in items)
                         DropdownMenuItem(
-                            value: item.id,
-                            child: Text('${item.code} — ${item.name}',
-                                overflow: TextOverflow.ellipsis)),
+                          value: item.id,
+                          child: Text(
+                            '${item.code} — ${item.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                     ],
                     onChanged: (v) => setDialogState(() => productId = v),
                   ),
@@ -564,8 +612,7 @@ class _ArchiveTabState extends State<ArchiveTab> {
                         lastDate: DateTime(2100),
                       );
                       if (picked != null) {
-                        date.text =
-                            picked.toIso8601String().substring(0, 10);
+                        date.text = picked.toIso8601String().substring(0, 10);
                       }
                     },
                     decoration: const InputDecoration(
@@ -588,8 +635,9 @@ class _ArchiveTabState extends State<ArchiveTab> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -620,8 +668,7 @@ class _ArchiveTabState extends State<ArchiveTab> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -633,11 +680,13 @@ class _ArchiveTabState extends State<ArchiveTab> {
         content: Text('سيُحذف سجل ${row['doc_no']} من الأرشيف.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -652,55 +701,61 @@ class _ArchiveTabState extends State<ArchiveTab> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _rows.isEmpty
-              ? const Center(child: Text('لا توجد سجلات إنتاج في الأرشيف.'))
-              : RefreshIndicator(
-                  onRefresh: _reload,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-                    itemCount: _rows.length,
-                    itemBuilder: (context, index) {
-                      final row = _rows[index];
-                      return Card(
-                        child: ListTile(
-                          leading:
-                              const CircleAvatar(child: Icon(Icons.archive_outlined)),
-                          title: Text(
-                              '${row['doc_no']} — ${row['doc_date']}'),
-                          subtitle: Text([
-                            if ('${row['rawName'] ?? ''}'.isNotEmpty)
-                              'خام: ${row['rawName']}',
-                            if ('${row['productName'] ?? ''}'.isNotEmpty)
-                              'منتج: ${row['productName']}',
-                            'سليم: ${row['good']}',
-                            'تالف: ${row['defect']}',
-                            if ('${row['shift'] ?? ''}'.isNotEmpty)
-                              'وردية ${row['shift']}',
-                            if ('${row['machine'] ?? ''}'.isNotEmpty)
-                              'ماكينة ${row['machine']}',
-                          ].join(' • ')),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (value) {
-                              if (value == 'edit') {
-                                _showForm(row);
-                              } else {
-                                _delete(row);
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              if (SamSession.can('edit'))
-                                const PopupMenuItem(
-                                    value: 'edit', child: Text('تعديل')),
-                              if (SamSession.can('delete'))
-                                const PopupMenuItem(
-                                    value: 'delete', child: Text('حذف')),
-                            ],
-                          ),
-                          onTap: () => _showForm(row),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+          ? const Center(child: Text('لا توجد سجلات إنتاج في الأرشيف.'))
+          : RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                itemCount: _rows.length,
+                itemBuilder: (context, index) {
+                  final row = _rows[index];
+                  return Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.archive_outlined),
+                      ),
+                      title: Text('${row['doc_no']} — ${row['doc_date']}'),
+                      subtitle: Text(
+                        [
+                          if ('${row['rawName'] ?? ''}'.isNotEmpty)
+                            'خام: ${row['rawName']}',
+                          if ('${row['productName'] ?? ''}'.isNotEmpty)
+                            'منتج: ${row['productName']}',
+                          'سليم: ${row['good']}',
+                          'تالف: ${row['defect']}',
+                          if ('${row['shift'] ?? ''}'.isNotEmpty)
+                            'وردية ${row['shift']}',
+                          if ('${row['machine'] ?? ''}'.isNotEmpty)
+                            'ماكينة ${row['machine']}',
+                        ].join(' • '),
+                      ),
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (value) {
+                          if (value == 'edit') {
+                            _showForm(row);
+                          } else {
+                            _delete(row);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          if (SamSession.can('edit'))
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Text('تعديل'),
+                            ),
+                          if (SamSession.can('delete'))
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Text('حذف'),
+                            ),
+                        ],
+                      ),
+                      onTap: () => _showForm(row),
+                    ),
+                  );
+                },
+              ),
+            ),
       floatingActionButton: SamSession.can('add')
           ? FloatingActionButton.extended(
               onPressed: () => _showForm(),
@@ -744,34 +799,40 @@ class _ScrapTabState extends State<ScrapTab> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _rows.isEmpty
-              ? const Center(
-                  child: Text(
-                      'لا توجد هوالك مسجلة.\nتُسجَّل تلقائياً من سطور التالف في استلام إنتاج النفخ للغير.'))
-              : RefreshIndicator(
-                  onRefresh: _reload,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _rows.length,
-                    itemBuilder: (context, index) {
-                      final row = _rows[index];
-                      return Card(
-                        child: ListTile(
-                          leading: const CircleAvatar(
-                              child: Icon(Icons.delete_sweep_outlined)),
-                          title: Text(
-                              '${row['doc_no'] ?? ''} — ${row['itemName'] ?? ''}'),
-                          subtitle: Text([
-                            '${row['created_at'] ?? ''}',
-                            '${row['partyName'] ?? ''}',
-                            '${row['warehouseName'] ?? ''}',
-                            'القطع: ${row['pieces']}',
-                            '${row['note'] ?? ''}',
-                          ].join(' • ')),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+          ? const Center(
+              child: Text(
+                'لا توجد هوالك مسجلة.\nتُسجَّل تلقائياً من سطور التالف في استلام إنتاج النفخ للغير.',
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView.builder(
+                padding: const EdgeInsets.all(12),
+                itemCount: _rows.length,
+                itemBuilder: (context, index) {
+                  final row = _rows[index];
+                  return Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.delete_sweep_outlined),
+                      ),
+                      title: Text(
+                        '${row['doc_no'] ?? ''} — ${row['itemName'] ?? ''}',
+                      ),
+                      subtitle: Text(
+                        [
+                          '${row['created_at'] ?? ''}',
+                          '${row['partyName'] ?? ''}',
+                          '${row['warehouseName'] ?? ''}',
+                          'القطع: ${row['pieces']}',
+                          '${row['note'] ?? ''}',
+                        ].join(' • '),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
     );
   }
 }

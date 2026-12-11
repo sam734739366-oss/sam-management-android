@@ -29,10 +29,16 @@ void main() {
     expect(warehouses, isNotEmpty);
     warehouseId = warehouses.first.id;
     partyId = await InventoryDb.instance.addParty(
-        name: 'عميل اختبار', type: 'both', phone: '777000111');
+      name: 'عميل اختبار',
+      type: 'both',
+      phone: '777000111',
+    );
     itemId = await InventoryDb.instance.addItem(
-        name: 'سكر اختبار', code: 'IT-TEST-1', unit: 'كيس',
-        piecesPerCarton: 10);
+      name: 'سكر اختبار',
+      code: 'IT-TEST-1',
+      unit: 'كيس',
+      piecesPerCarton: 10,
+    );
   });
 
   tearDownAll(() async {
@@ -56,7 +62,7 @@ void main() {
           'bucket': 'good',
           'pieces': 100,
           'cartons': 10,
-        }
+        },
       ],
     });
     expect(purchase.warnings, isEmpty);
@@ -80,7 +86,7 @@ void main() {
           'warehouse_id': warehouseId,
           'bucket': 'good',
           'pieces': 30,
-        }
+        },
       ],
     });
     expect(await db.getBalance(itemId: itemId, warehouseId: warehouseId), 70);
@@ -102,7 +108,7 @@ void main() {
           'warehouse_id': warehouseId,
           'bucket': 'good',
           'pieces': 50,
-        }
+        },
       ],
     });
     expect(await db.getBalance(itemId: itemId, warehouseId: warehouseId), 50);
@@ -117,7 +123,9 @@ void main() {
     final db = InventoryDb.instance;
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final second = await db.addWarehouse(
-        name: 'مخزن اختبار 2', code: 'WH-TEST-2');
+      name: 'مخزن اختبار 2',
+      code: 'WH-TEST-2',
+    );
 
     await db.saveDocument({
       'kind': 'transfer',
@@ -131,7 +139,7 @@ void main() {
           'dest_warehouse_id': second,
           'bucket': 'good',
           'pieces': 25,
-        }
+        },
       ],
     });
     expect(await db.getBalance(itemId: itemId, warehouseId: warehouseId), 75);
@@ -148,7 +156,7 @@ void main() {
           'bucket': 'good',
           'pieces': 5,
           'sign': -1,
-        }
+        },
       ],
     });
     expect(await db.getBalance(itemId: itemId, warehouseId: second), 20);
@@ -164,13 +172,17 @@ void main() {
           'bucket': 'defect',
           'pieces': 3,
           'sign': 1,
-        }
+        },
       ],
     });
     expect(
-        await db.getBalance(
-            itemId: itemId, warehouseId: second, bucket: 'defect'),
-        3);
+      await db.getBalance(
+        itemId: itemId,
+        warehouseId: second,
+        bucket: 'defect',
+      ),
+      3,
+    );
   });
 
   test('دفعات النفخ للغير: استلام خام، إصدار، استلام إنتاج، حذف', () async {
@@ -192,7 +204,10 @@ void main() {
     expect(await db.getBalance(itemId: rawId, warehouseId: warehouseId), 60);
 
     final orders = await db.listTolling();
-    expect(orders.where((o) => (o['id'] as num).toInt() == batchId), isNotEmpty);
+    expect(
+      orders.where((o) => (o['id'] as num).toInt() == batchId),
+      isNotEmpty,
+    );
 
     await db.saveDocument({
       'kind': 'prod_issue',
@@ -206,7 +221,7 @@ void main() {
           'warehouse_id': warehouseId,
           'bucket': 'good',
           'pieces': 40,
-        }
+        },
       ],
     });
     expect(await db.getBalance(itemId: rawId, warehouseId: warehouseId), 20);
@@ -232,18 +247,26 @@ void main() {
         },
       ],
     });
-    expect(await db.getBalance(itemId: productId, warehouseId: warehouseId), 35);
     expect(
-        await db.getBalance(
-            itemId: productId, warehouseId: warehouseId, bucket: 'defect'),
-        5);
+      await db.getBalance(itemId: productId, warehouseId: warehouseId),
+      35,
+    );
+    expect(
+      await db.getBalance(
+        itemId: productId,
+        warehouseId: warehouseId,
+        bucket: 'defect',
+      ),
+      5,
+    );
     final scrap = await db.listScrap();
-    expect(scrap.where((s) => (s['party_id'] as num).toInt() == partyId),
-        isNotEmpty);
+    expect(
+      scrap.where((s) => (s['party_id'] as num).toInt() == partyId),
+      isNotEmpty,
+    );
 
     // سطح المكتب يرفض حذف الدفعة ما دام أي مستند يشير إليها
-    expect(() => db.deleteTolling(batchId),
-        throwsA(isA<FormatException>()));
+    expect(() => db.deleteTolling(batchId), throwsA(isA<FormatException>()));
 
     final batchDocs = await db.listDocuments(partyId: partyId, limit: 50);
     for (final doc in batchDocs) {
@@ -274,8 +297,9 @@ void main() {
     expect(logged, isNotNull);
     expect(logged!.username, 'limited');
     expect(
-        () => db.authenticate('limited', 'wrong'),
-        throwsA(isA<FormatException>()));
+      () => db.authenticate('limited', 'wrong'),
+      throwsA(isA<FormatException>()),
+    );
     await db.deleteUser(user.id);
   });
 
@@ -285,13 +309,19 @@ void main() {
     expect(await db.getSetting('company_name'), 'شركة اختبار');
 
     final yearId = await db.saveFiscalYear(
-        name: 'اختبار 2030',
-        startDate: '2030-01-01',
-        endDate: '2030-12-31',
-        activate: true);
+      name: 'اختبار 2030',
+      startDate: '2030-01-01',
+      endDate: '2030-12-31',
+      activate: true,
+    );
     final years = await db.getFiscalYears();
     expect(years.where((y) => (y['id'] as num).toInt() == yearId), isNotEmpty);
-    expect((years.firstWhere((y) => (y['id'] as num).toInt() == yearId))['is_active'], 1);
+    expect(
+      (years.firstWhere(
+        (y) => (y['id'] as num).toInt() == yearId,
+      ))['is_active'],
+      1,
+    );
 
     final templateId = await db.savePrintTemplate(
       name: 'قالب اختبار',
@@ -300,8 +330,10 @@ void main() {
       rowCount: 12,
     );
     final templates = await db.getPrintTemplates();
-    expect(templates.where((t) => (t['id'] as num).toInt() == templateId),
-        isNotEmpty);
+    expect(
+      templates.where((t) => (t['id'] as num).toInt() == templateId),
+      isNotEmpty,
+    );
     await db.deletePrintTemplate(templateId);
   });
 
@@ -358,75 +390,96 @@ void main() {
     expect(row.totalBalance, 55);
   });
 
-  test('ترحيل السنة المالية يسجل لقطة الأرصدة الافتتاحية دون تعديل المخزون', () async {
-    final db = InventoryDb.instance;
-    final roll = await db.fiscalYearRollover(
-      name: 'ترحيل 2035',
-      startDate: '2035-01-01',
-      endDate: '2035-12-31',
-    );
-    expect(roll['name'], 'ترحيل 2035');
-    final info = await db.fiscalRolloverInfo((roll['yearId'] as num).toInt());
-    expect(info, isNotNull);
-    expect(info!['yearName'], 'ترحيل 2035');
-    expect((info['opening'] as List), isNotEmpty);
-  });
+  test(
+    'ترحيل السنة المالية يسجل لقطة الأرصدة الافتتاحية دون تعديل المخزون',
+    () async {
+      final db = InventoryDb.instance;
+      final roll = await db.fiscalYearRollover(
+        name: 'ترحيل 2035',
+        startDate: '2035-01-01',
+        endDate: '2035-12-31',
+      );
+      expect(roll['name'], 'ترحيل 2035');
+      final info = await db.fiscalRolloverInfo((roll['yearId'] as num).toInt());
+      expect(info, isNotNull);
+      expect(info!['yearName'], 'ترحيل 2035');
+      expect((info['opening'] as List), isNotEmpty);
+    },
+  );
 
-  test('التقارير الذكية تحفظ القالب والأسعار وتحسب مطابقة الإنتاج والمبيعات', () async {
-    final db = InventoryDb.instance;
-    final smart = SmartReportsDb.instance;
-    final wh = (await db.getWarehouses()).first.id;
-    final rawId = await db.addItem(code: 'SM-RAW', name: 'خام ذكي');
-    final goodId = await db.addItem(code: 'SM-GOOD', name: 'منتج ذكي');
+  test(
+    'التقارير الذكية تحفظ القالب والأسعار وتحسب مطابقة الإنتاج والمبيعات',
+    () async {
+      final db = InventoryDb.instance;
+      final smart = SmartReportsDb.instance;
+      final wh = (await db.getWarehouses()).first.id;
+      final rawId = await db.addItem(code: 'SM-RAW', name: 'خام ذكي');
+      final goodId = await db.addItem(code: 'SM-GOOD', name: 'منتج ذكي');
 
-    await db.saveDocument({
-      'kind': 'prod_issue',
-      'doc_date': '2026-07-05',
-      'warehouse_id': wh,
-      'lines': [
-        {'item_id': rawId, 'warehouse_id': wh, 'bucket': 'good', 'pieces': 100},
-      ],
-    });
-    await db.saveDocument({
-      'kind': 'prod_receipt',
-      'doc_date': '2026-07-06',
-      'warehouse_id': wh,
-      'lines': [
-        {'item_id': goodId, 'warehouse_id': wh, 'bucket': 'good', 'pieces': 90},
-        {'item_id': goodId, 'warehouse_id': wh, 'bucket': 'defect', 'pieces': 8},
-      ],
-    });
+      await db.saveDocument({
+        'kind': 'prod_issue',
+        'doc_date': '2026-07-05',
+        'warehouse_id': wh,
+        'lines': [
+          {
+            'item_id': rawId,
+            'warehouse_id': wh,
+            'bucket': 'good',
+            'pieces': 100,
+          },
+        ],
+      });
+      await db.saveDocument({
+        'kind': 'prod_receipt',
+        'doc_date': '2026-07-06',
+        'warehouse_id': wh,
+        'lines': [
+          {
+            'item_id': goodId,
+            'warehouse_id': wh,
+            'bucket': 'good',
+            'pieces': 90,
+          },
+          {
+            'item_id': goodId,
+            'warehouse_id': wh,
+            'bucket': 'defect',
+            'pieces': 8,
+          },
+        ],
+      });
 
-    final profileId = await smart.saveSmartProfile(
-      name: 'خط 1',
-      tolerance: 5,
-      items: [
-        {'role': 'raw_new', 'item_id': rawId, 'source_kind': 'prod_issue'},
-        {'role': 'good', 'item_id': goodId, 'source_kind': 'prod_receipt'},
-      ],
-    );
-    await smart.saveSmartPrice(
-      profileId: profileId,
-      role: 'raw_new_cost',
-      amount: 10,
-      validFrom: '2026-01-01',
-    );
-    await smart.saveSmartPrice(
-      profileId: profileId,
-      role: 'good_sale_price',
-      amount: 20,
-      validFrom: '2026-01-01',
-    );
-    final prodReport = await smart.runSmartProductionReport(
-      profileId: profileId,
-      dateFrom: '2026-07-01',
-      dateTo: '2026-07-31',
-      warehouseId: wh,
-    );
-    expect(prodReport.totals['المصروف'], '100');
-    expect(prodReport.totals['السليم'], '90');
+      final profileId = await smart.saveSmartProfile(
+        name: 'خط 1',
+        tolerance: 5,
+        items: [
+          {'role': 'raw_new', 'item_id': rawId, 'source_kind': 'prod_issue'},
+          {'role': 'good', 'item_id': goodId, 'source_kind': 'prod_receipt'},
+        ],
+      );
+      await smart.saveSmartPrice(
+        profileId: profileId,
+        role: 'raw_new_cost',
+        amount: 10,
+        validFrom: '2026-01-01',
+      );
+      await smart.saveSmartPrice(
+        profileId: profileId,
+        role: 'good_sale_price',
+        amount: 20,
+        validFrom: '2026-01-01',
+      );
+      final prodReport = await smart.runSmartProductionReport(
+        profileId: profileId,
+        dateFrom: '2026-07-01',
+        dateTo: '2026-07-31',
+        warehouseId: wh,
+      );
+      expect(prodReport.totals['المصروف'], '100');
+      expect(prodReport.totals['السليم'], '90');
 
-    final salesReport = await smart.runSmartSalesReport(page: 'ranking');
-    expect(salesReport.columns, isNotEmpty);
-  });
+      final salesReport = await smart.runSmartSalesReport(page: 'ranking');
+      expect(salesReport.columns, isNotEmpty);
+    },
+  );
 }

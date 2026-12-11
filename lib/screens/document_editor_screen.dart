@@ -98,8 +98,7 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
         _blowingFee.text = '${doc['blowing_fee'] ?? ''}';
         _notes.text = '${doc['notes'] ?? ''}';
         _partyId = (doc['party_id'] as num?)?.toInt();
-        _warehouseId = (doc['warehouse_id'] as num?)?.toInt() ??
-            _warehouseId;
+        _warehouseId = (doc['warehouse_id'] as num?)?.toInt() ?? _warehouseId;
         _destWarehouseId = (doc['dest_warehouse_id'] as num?)?.toInt();
         _batchId = (doc['batch_id'] as num?)?.toInt();
         _lines.clear();
@@ -127,7 +126,8 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
   Future<void> _addLine([Map<String, Object?>? existing, int? index]) async {
     if (_items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('أضف أصنافاً أولاً من شاشة الأصناف.')));
+        const SnackBar(content: Text('أضف أصنافاً أولاً من شاشة الأصناف.')),
+      );
       return;
     }
     final result = await showDialog<Map<String, Object?>>(
@@ -193,8 +193,9 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
             content: Text(saved.warnings.join('\n')),
             actions: [
               TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('حسناً')),
+                onPressed: () => Navigator.pop(context),
+                child: const Text('حسناً'),
+              ),
             ],
           ),
         );
@@ -204,15 +205,19 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('تم حفظ المستند'),
-          content: Text('رقم المستند: ${doc?['doc_no'] ?? ''}\n'
-              'هل تريد طباعة المستند الآن؟'),
+          content: Text(
+            'رقم المستند: ${doc?['doc_no'] ?? ''}\n'
+            'هل تريد طباعة المستند الآن؟',
+          ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('لاحقاً')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('لاحقاً'),
+            ),
             FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('طباعة')),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('طباعة'),
+            ),
           ],
         ),
       );
@@ -253,7 +258,8 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
       );
     }
     final isTransfer = widget.kind == 'transfer';
-    final showParty = widget.kind == 'sale' ||
+    final showParty =
+        widget.kind == 'sale' ||
         widget.kind == 'purchase' ||
         widget.kind == 'tolling_in' ||
         widget.kind == 'prod_issue' ||
@@ -261,15 +267,18 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
         widget.kind == 'sale_return' ||
         widget.kind == 'purchase_return';
     final showValue =
-        _meta.isTrade || widget.kind == 'prod_receipt' || widget.kind == 'tolling_in';
-    final showBatch = widget.kind == 'prod_issue' ||
+        _meta.isTrade ||
+        widget.kind == 'prod_receipt' ||
+        widget.kind == 'tolling_in';
+    final showBatch =
+        widget.kind == 'prod_issue' ||
         widget.kind == 'prod_receipt' ||
         widget.kind == 'tolling_in';
     final partyFilter = widget.kind == 'sale' || widget.kind == 'sale_return'
         ? 'customer'
         : widget.kind == 'purchase' || widget.kind == 'purchase_return'
-            ? 'supplier'
-            : '';
+        ? 'supplier'
+        : '';
 
     return Scaffold(
       appBar: AppBar(
@@ -283,7 +292,8 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2))
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.save_outlined),
             ),
         ],
@@ -298,9 +308,12 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                 color: Theme.of(context).colorScheme.errorContainer,
                 child: Padding(
                   padding: const EdgeInsets.all(10),
-                  child: Text(_error,
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.onErrorContainer)),
+                  child: Text(
+                    _error,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                  ),
                 ),
               ),
             Row(
@@ -319,8 +332,10 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                               tooltip: 'توليد رقم',
                               icon: const Icon(Icons.numbers),
                               onPressed: () async {
-                                final no = await InventoryDb.instance
-                                    .nextDocNo(widget.kind, _date.text);
+                                final no = await InventoryDb.instance.nextDocNo(
+                                  widget.kind,
+                                  _date.text,
+                                );
                                 setState(() => _docNo.text = no);
                               },
                             ),
@@ -358,6 +373,7 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<int?>(
+                      isExpanded: true,
                       initialValue: _partyId,
                       decoration: const InputDecoration(
                         labelText: 'الطرف',
@@ -365,7 +381,9 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                       ),
                       items: [
                         const DropdownMenuItem<int?>(
-                            value: null, child: Text('بدون')),
+                          value: null,
+                          child: Text('بدون'),
+                        ),
                         for (final party in _parties)
                           if (partyFilter.isEmpty ||
                               party.type == partyFilter ||
@@ -373,8 +391,9 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                             DropdownMenuItem<int?>(
                               value: party.id,
                               child: Text(
-                                  '${party.name}${party.phone.isEmpty ? '' : ' — ${party.phone}'}',
-                                  overflow: TextOverflow.ellipsis),
+                                '${party.name}${party.phone.isEmpty ? '' : ' — ${party.phone}'}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                       ],
                       onChanged: (v) => setState(() => _partyId = v),
@@ -386,6 +405,7 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
             if (showBatch) ...[
               const SizedBox(height: 10),
               DropdownButtonFormField<int?>(
+                isExpanded: true,
                 initialValue: _batchId,
                 decoration: const InputDecoration(
                   labelText: 'دفعة خام العميل (اختياري)',
@@ -393,13 +413,16 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                 ),
                 items: [
                   const DropdownMenuItem<int?>(
-                      value: null, child: Text('بدون دفعة')),
+                    value: null,
+                    child: Text('بدون دفعة'),
+                  ),
                   for (final batch in _batches)
                     DropdownMenuItem<int?>(
                       value: (batch['id'] as num).toInt(),
                       child: Text(
-                          '${batch['doc_no']} — ${batch['partyName']} (${batch['remaining']} متبقٍ)',
-                          overflow: TextOverflow.ellipsis),
+                        '${batch['doc_no']} — ${batch['partyName']} (${batch['remaining']} متبقٍ)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                 ],
                 onChanged: (v) => setState(() => _batchId = v),
@@ -410,6 +433,7 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<int?>(
+                    isExpanded: true,
                     initialValue: _warehouseId,
                     decoration: InputDecoration(
                       labelText: isTransfer ? 'مخزن المصدر' : 'المخزن',
@@ -418,7 +442,9 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                     items: [
                       for (final wh in _warehouses)
                         DropdownMenuItem<int?>(
-                            value: wh.id, child: Text(wh.name)),
+                          value: wh.id,
+                          child: Text(wh.name),
+                        ),
                     ],
                     onChanged: (v) => setState(() => _warehouseId = v),
                   ),
@@ -427,6 +453,7 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<int?>(
+                      isExpanded: true,
                       initialValue: _destWarehouseId,
                       decoration: const InputDecoration(
                         labelText: 'مخزن الوجهة',
@@ -435,10 +462,11 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                       items: [
                         for (final wh in _warehouses)
                           DropdownMenuItem<int?>(
-                              value: wh.id, child: Text(wh.name)),
+                            value: wh.id,
+                            child: Text(wh.name),
+                          ),
                       ],
-                      onChanged: (v) =>
-                          setState(() => _destWarehouseId = v),
+                      onChanged: (v) => setState(() => _destWarehouseId = v),
                     ),
                   ),
                 ],
@@ -451,8 +479,9 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: _invoiceValue,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: const InputDecoration(
                         labelText: 'قيمة الفاتورة (اختياري)',
                         border: OutlineInputBorder(),
@@ -463,8 +492,9 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: _blowingFee,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: const InputDecoration(
                         labelText: 'أجرة النفخ (اختياري)',
                         border: OutlineInputBorder(),
@@ -477,9 +507,13 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
             const SizedBox(height: 16),
             Row(
               children: [
-                Text('الأسطر (${_lines.length})',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(
+                  'الأسطر (${_lines.length})',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
                 const Spacer(),
                 if (_canWrite)
                   TextButton.icon(
@@ -493,41 +527,51 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(20),
-                  child: Text('لا توجد أسطر بعد. اضغط «إضافة سطر».',
-                      textAlign: TextAlign.center),
+                  child: Text(
+                    'لا توجد أسطر بعد. اضغط «إضافة سطر».',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             for (var i = 0; i < _lines.length; i++)
               Card(
                 child: ListTile(
                   leading: CircleAvatar(child: Text('${i + 1}')),
-                  title: Text(_itemName(
-                      (_lines[i]['item_id'] as num?)?.toInt() ?? 0)),
-                  subtitle: Text([
-                    '${_lines[i]['pieces'] ?? 0} قطعة',
-                    samBucketLabel('${_lines[i]['bucket'] ?? 'good'}'),
-                    if (_meta.perLineWarehouse)
-                      _warehouseName(
-                          (_lines[i]['warehouse_id'] as num?)?.toInt()),
-                    if (widget.kind == 'adjustment')
-                      ((_lines[i]['sign'] as num?)?.toInt() ?? 0) >= 0
-                          ? 'زيادة'
-                          : 'عجز',
-                    if ('${_lines[i]['note'] ?? ''}'.trim().isNotEmpty)
-                      '${_lines[i]['note']}',
-                  ].join(' • ')),
+                  title: Text(
+                    _itemName((_lines[i]['item_id'] as num?)?.toInt() ?? 0),
+                  ),
+                  subtitle: Text(
+                    [
+                      '${_lines[i]['pieces'] ?? 0} قطعة',
+                      samBucketLabel('${_lines[i]['bucket'] ?? 'good'}'),
+                      if (_meta.perLineWarehouse)
+                        _warehouseName(
+                          (_lines[i]['warehouse_id'] as num?)?.toInt(),
+                        ),
+                      if (widget.kind == 'adjustment')
+                        ((_lines[i]['sign'] as num?)?.toInt() ?? 0) >= 0
+                            ? 'زيادة'
+                            : 'عجز',
+                      if ('${_lines[i]['note'] ?? ''}'.trim().isNotEmpty)
+                        '${_lines[i]['note']}',
+                    ].join(' • '),
+                  ),
                   trailing: _canWrite
-                      ? Row(mainAxisSize: MainAxisSize.min, children: [
-                          IconButton(
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
                               icon: const Icon(Icons.edit_outlined),
-                              onPressed: () => _addLine(_lines[i], i)),
-                          IconButton(
+                              onPressed: () => _addLine(_lines[i], i),
+                            ),
+                            IconButton(
                               icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _removeLine(i)),
-                        ])
+                              onPressed: () => _removeLine(i),
+                            ),
+                          ],
+                        )
                       : null,
-                  onTap:
-                      _canWrite ? () => _addLine(_lines[i], i) : null,
+                  onTap: _canWrite ? () => _addLine(_lines[i], i) : null,
                 ),
               ),
             const SizedBox(height: 12),
@@ -551,8 +595,10 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('وضع العرض فقط — لا تملك صلاحية التعديل.',
-                      textAlign: TextAlign.center),
+                  child: Text(
+                    'وضع العرض فقط — لا تملك صلاحية التعديل.',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
           ],
@@ -596,17 +642,19 @@ class _LineDialogState extends State<_LineDialog> {
   void initState() {
     super.initState();
     final initial = widget.initial;
-    _itemId = (initial?['item_id'] as num?)?.toInt() ??
+    _itemId =
+        (initial?['item_id'] as num?)?.toInt() ??
         (widget.items.isNotEmpty ? widget.items.first.id : 0);
-    _warehouseId = (initial?['warehouse_id'] as num?)?.toInt() ??
+    _warehouseId =
+        (initial?['warehouse_id'] as num?)?.toInt() ??
         widget.defaultWarehouseId ??
         (widget.warehouses.isNotEmpty ? widget.warehouses.first.id : 0);
     _bucket = '${initial?['bucket'] ?? 'good'}';
     _sign = (initial?['sign'] as num?)?.toInt() ?? 1;
-    _pieces =
-        TextEditingController(text: '${initial?['pieces'] ?? ''}'.trim());
-    _cartons =
-        TextEditingController(text: '${initial?['cartons'] ?? ''}'.trim());
+    _pieces = TextEditingController(text: '${initial?['pieces'] ?? ''}'.trim());
+    _cartons = TextEditingController(
+      text: '${initial?['cartons'] ?? ''}'.trim(),
+    );
     _bags = TextEditingController(text: '${initial?['bags'] ?? ''}'.trim());
     _note = TextEditingController(text: '${initial?['note'] ?? ''}'.trim());
   }
@@ -622,12 +670,13 @@ class _LineDialogState extends State<_LineDialog> {
 
   void _autoPieces() {
     if (_pieces.text.trim().isNotEmpty) return;
-    final item = widget.items.firstWhere((i) => i.id == _itemId,
-        orElse: () => widget.items.first);
+    final item = widget.items.firstWhere(
+      (i) => i.id == _itemId,
+      orElse: () => widget.items.first,
+    );
     final cartons = int.tryParse(_cartons.text.trim()) ?? 0;
     final bags = int.tryParse(_bags.text.trim()) ?? 0;
-    final computed =
-        cartons * item.piecesPerCarton + bags * item.piecesPerBag;
+    final computed = cartons * item.piecesPerCarton + bags * item.piecesPerBag;
     if (computed > 0) {
       _pieces.text = '$computed';
     }
@@ -652,8 +701,10 @@ class _LineDialogState extends State<_LineDialog> {
                 for (final item in widget.items)
                   DropdownMenuItem(
                     value: item.id,
-                    child: Text('${item.code} — ${item.name}',
-                        overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      '${item.code} — ${item.name}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
               onChanged: (v) => setState(() => _itemId = v ?? _itemId),
@@ -663,6 +714,7 @@ class _LineDialogState extends State<_LineDialog> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _bucket,
                     decoration: const InputDecoration(
                       labelText: 'الحالة',
@@ -721,6 +773,7 @@ class _LineDialogState extends State<_LineDialog> {
             if (widget.meta.perLineWarehouse) ...[
               const SizedBox(height: 10),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: _warehouseId == 0 ? null : _warehouseId,
                 decoration: const InputDecoration(
                   labelText: 'مخزن السطر',
@@ -741,8 +794,7 @@ class _LineDialogState extends State<_LineDialog> {
                   ButtonSegment(value: -1, label: Text('عجز')),
                 ],
                 selected: {_sign},
-                onSelectionChanged: (v) =>
-                    setState(() => _sign = v.first),
+                onSelectionChanged: (v) => setState(() => _sign = v.first),
               ),
             ],
             const SizedBox(height: 10),
@@ -758,25 +810,28 @@ class _LineDialogState extends State<_LineDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
         FilledButton(
           onPressed: () {
             final pieces =
                 int.tryParse(_pieces.text.trim().replaceAll(',', '')) ?? 0;
             if (_itemId <= 0) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('اختر الصنف')));
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(const SnackBar(content: Text('اختر الصنف')));
               return;
             }
             if (pieces <= 0) {
               ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('أدخل كمية أكبر من صفر')));
+                const SnackBar(content: Text('أدخل كمية أكبر من صفر')),
+              );
               return;
             }
             if (widget.meta.perLineWarehouse && _warehouseId <= 0) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('اختر مخزن السطر')));
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('اختر مخزن السطر')));
               return;
             }
             Navigator.pop(context, <String, Object?>{

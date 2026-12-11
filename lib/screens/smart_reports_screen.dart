@@ -95,8 +95,7 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
       setState(() => _result = res);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -104,10 +103,12 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
 
   Future<void> _showProfileDialog([Map<String, Object?>? existing]) async {
     final name = TextEditingController(text: '${existing?['name'] ?? ''}');
-    final sizeLabel =
-        TextEditingController(text: '${existing?['size_label'] ?? ''}');
-    final tolerance =
-        TextEditingController(text: '${existing?['tolerance'] ?? 0}');
+    final sizeLabel = TextEditingController(
+      text: '${existing?['size_label'] ?? ''}',
+    );
+    final tolerance = TextEditingController(
+      text: '${existing?['tolerance'] ?? 0}',
+    );
     final mappings = <Map<String, Object?>>[
       for (final m in (existing?['items'] as List? ?? const []))
         if (m is Map) Map<String, Object?>.from(m),
@@ -138,9 +139,8 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
                         labelText: 'اسم القالب *',
                         border: OutlineInputBorder(),
                       ),
-                      validator: (v) => v == null || v.trim().isEmpty
-                          ? 'الاسم مطلوب'
-                          : null,
+                      validator: (v) =>
+                          v == null || v.trim().isEmpty ? 'الاسم مطلوب' : null,
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -168,8 +168,10 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
                       ],
                     ),
                     const Divider(height: 20),
-                    const Text('ربط الأصناف بالأدوار',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      'ربط الأصناف بالأدوار',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<int>(
                       initialValue: pickItemId,
@@ -182,8 +184,9 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
                       items: [
                         for (final it in _items)
                           DropdownMenuItem(
-                              value: it.id,
-                              child: Text('${it.code} — ${it.name}')),
+                            value: it.id,
+                            child: Text('${it.code} — ${it.name}'),
+                          ),
                       ],
                       onChanged: (v) => setDialogState(() => pickItemId = v),
                     ),
@@ -236,8 +239,9 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
                       onPressed: pickItemId == null
                           ? null
                           : () {
-                              final item = _items
-                                  .firstWhere((e) => e.id == pickItemId);
+                              final item = _items.firstWhere(
+                                (e) => e.id == pickItemId,
+                              );
                               setDialogState(() {
                                 mappings.add({
                                   'item_id': item.id,
@@ -255,9 +259,11 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                            '${mappings[i]['itemName'] ?? mappings[i]['item_id']}'),
+                          '${mappings[i]['itemName'] ?? mappings[i]['item_id']}',
+                        ),
                         subtitle: Text(
-                            '${smartProfileRoleLabels[mappings[i]['role']] ?? mappings[i]['role']} • ${smartSourceKindLabels[mappings[i]['source_kind']] ?? mappings[i]['source_kind']}'),
+                          '${smartProfileRoleLabels[mappings[i]['role']] ?? mappings[i]['role']} • ${smartSourceKindLabels[mappings[i]['source_kind']] ?? mappings[i]['source_kind']}',
+                        ),
                         trailing: IconButton(
                           icon: const Icon(Icons.close, size: 18),
                           onPressed: () =>
@@ -271,8 +277,9 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -297,8 +304,7 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
       if (mounted) setState(() => _profileId = newId);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -308,7 +314,8 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
     if (!mounted) return;
     final amount = TextEditingController();
     final validFrom = TextEditingController(
-        text: DateTime.now().toIso8601String().substring(0, 10));
+      text: DateTime.now().toIso8601String().substring(0, 10),
+    );
     var role = 'raw_new_cost';
 
     await showDialog<void>(
@@ -391,13 +398,15 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
                     ListTile(
                       dense: true,
                       title: Text(
-                          '${smartPriceRoleLabels[p['role']] ?? p['role']}: ${p['amount']}'),
+                        '${smartPriceRoleLabels[p['role']] ?? p['role']}: ${p['amount']}',
+                      ),
                       subtitle: Text('من ${p['valid_from']}'),
                       trailing: IconButton(
                         icon: const Icon(Icons.delete_outline, size: 18),
                         onPressed: () async {
-                          await SmartReportsDb.instance
-                              .deleteSmartPrice((p['id'] as num).toInt());
+                          await SmartReportsDb.instance.deleteSmartPrice(
+                            (p['id'] as num).toInt(),
+                          );
                           final updated = await SmartReportsDb.instance
                               .listSmartPrices(_profileId!);
                           prices
@@ -413,8 +422,9 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('إغلاق')),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('إغلاق'),
+            ),
           ],
         ),
       ),
@@ -424,10 +434,10 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    final currentProfile = _profiles
-        .cast<Map<String, Object?>?>()
-        .firstWhere((p) => (p?['id'] as num?)?.toInt() == _profileId,
-            orElse: () => null);
+    final currentProfile = _profiles.cast<Map<String, Object?>?>().firstWhere(
+      (p) => (p?['id'] as num?)?.toInt() == _profileId,
+      orElse: () => null,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -453,15 +463,25 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
             ),
             items: const [
               DropdownMenuItem(
-                  value: 'production', child: Text('مطابقة الإنتاج والتكاليف')),
+                value: 'production',
+                child: Text('مطابقة الإنتاج والتكاليف'),
+              ),
               DropdownMenuItem(
-                  value: 'ready', child: Text('ملخص المبيعات والمرتجع')),
+                value: 'ready',
+                child: Text('ملخص المبيعات والمرتجع'),
+              ),
               DropdownMenuItem(
-                  value: 'customers', child: Text('تحليل العملاء')),
+                value: 'customers',
+                child: Text('تحليل العملاء'),
+              ),
               DropdownMenuItem(
-                  value: 'ranking', child: Text('ترتيب الأصناف بالمبيعات')),
+                value: 'ranking',
+                child: Text('ترتيب الأصناف بالمبيعات'),
+              ),
               DropdownMenuItem(
-                  value: 'plans', child: Text('الخطط المستقبلية والتوقع')),
+                value: 'plans',
+                child: Text('الخطط المستقبلية والتوقع'),
+              ),
             ],
             onChanged: (v) {
               if (v != null) setState(() => _page = v);
@@ -528,13 +548,16 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('الفترة مغلقة'),
-              subtitle: const Text('إذا كانت مفتوحة يُعد الفرق خاماً تحت التشغيل'),
+              subtitle: const Text(
+                'إذا كانت مفتوحة يُعد الفرق خاماً تحت التشغيل',
+              ),
               value: _closed,
               onChanged: (v) => setState(() => _closed = v),
             ),
           ],
           if (_page == 'plans') ...[
             DropdownButtonFormField<int>(
+              isExpanded: true,
               initialValue: _horizon,
               decoration: const InputDecoration(
                 labelText: 'أفق التخطيط',
@@ -594,7 +617,10 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
             if (result.rows.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('لا توجد بيانات مطابقة.', textAlign: TextAlign.center),
+                child: Text(
+                  'لا توجد بيانات مطابقة.',
+                  textAlign: TextAlign.center,
+                ),
               )
             else
               SingleChildScrollView(
@@ -605,9 +631,9 @@ class _SmartReportsScreenState extends State<SmartReportsScreen> {
                   ],
                   rows: [
                     for (final r in result.rows)
-                      DataRow(cells: [
-                        for (final cell in r) DataCell(Text(cell)),
-                      ]),
+                      DataRow(
+                        cells: [for (final cell in r) DataCell(Text(cell))],
+                      ),
                   ],
                 ),
               ),

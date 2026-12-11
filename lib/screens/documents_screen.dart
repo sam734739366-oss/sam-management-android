@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_theme.dart';
 import '../app/session.dart';
 import '../db/inventory_db.dart';
 import '../models/sam_doc.dart';
@@ -89,8 +90,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             shrinkWrap: true,
             children: [
               const ListTile(
-                title: Text('اختر نوع المستند',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(
+                  'اختر نوع المستند',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
               for (final docKind in samDocKinds)
                 ListTile(
@@ -107,9 +110,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       if (!mounted) return;
       await Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => DocumentEditorScreen(kind: picked),
-        ),
+        MaterialPageRoute(builder: (_) => DocumentEditorScreen(kind: picked)),
       );
       _reload();
       return;
@@ -163,14 +164,17 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       builder: (context) => AlertDialog(
         title: const Text('حذف المستند؟'),
         content: Text(
-            'سيُحذف المستند ${doc['doc_no']} مع كل أسطره وحركاته المخزنية نهائياً.'),
+          'سيُحذف المستند ${doc['doc_no']} مع كل أسطره وحركاته المخزنية نهائياً.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -180,8 +184,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -195,8 +198,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           shrinkWrap: true,
           children: [
             const ListTile(
-              title: Text('عدد المستندات حسب النوع',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              title: Text(
+                'عدد المستندات حسب النوع',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
             for (final kind in samDocKinds)
               ListTile(
@@ -221,9 +226,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     return Scaffold(
       appBar: widget.showAppBar
           ? AppBar(
-              title: Text(widget.fixedKind != null
-                  ? samDocKindLabel(widget.fixedKind)
-                  : 'العمليات والمستندات'),
+              title: Text(
+                widget.fixedKind != null
+                    ? samDocKindLabel(widget.fixedKind)
+                    : 'العمليات والمستندات',
+              ),
               actions: [
                 IconButton(
                   tooltip: 'أعداد المستندات',
@@ -257,37 +264,41 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   },
                 ),
                 const SizedBox(height: 8),
+                if (widget.fixedKind == null) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: _kind,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'النوع',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('الكل')),
+                      for (final kind in samDocKinds)
+                        DropdownMenuItem(
+                          value: kind.key,
+                          child: Text(kind.ar, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _kind = v ?? '');
+                      _reload();
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Row(
                   children: [
-                    if (widget.fixedKind == null)
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _kind,
-                          isDense: true,
-                          decoration: const InputDecoration(
-                            labelText: 'النوع',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                          items: [
-                            const DropdownMenuItem(
-                                value: '', child: Text('الكل')),
-                            for (final kind in samDocKinds)
-                              DropdownMenuItem(
-                                  value: kind.key, child: Text(kind.ar)),
-                          ],
-                          onChanged: (v) {
-                            setState(() => _kind = v ?? '');
-                            _reload();
-                          },
-                        ),
-                      ),
-                    if (widget.fixedKind == null) const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _pickDate(from: true),
                         icon: const Icon(Icons.event, size: 18),
-                        label: Text(_from.isEmpty ? 'من تاريخ' : _from),
+                        label: Text(
+                          _from.isEmpty ? 'من تاريخ' : _from,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -295,12 +306,17 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () => _pickDate(from: false),
                         icon: const Icon(Icons.event_available, size: 18),
-                        label: Text(_to.isEmpty ? 'إلى تاريخ' : _to),
+                        label: Text(
+                          _to.isEmpty ? 'إلى تاريخ' : _to,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     if (_from.isNotEmpty || _to.isNotEmpty)
                       IconButton(
                         tooltip: 'مسح التواريخ',
+                        visualDensity: VisualDensity.compact,
                         onPressed: () {
                           setState(() {
                             _from = '';
@@ -319,75 +335,90 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _docs.isEmpty
-                    ? const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text(
-                              'لا توجد مستندات مطابقة.\nأضف مستنداً جديداً بالزر بالأسفل.',
-                              textAlign: TextAlign.center),
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _reload,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
-                          itemCount: _docs.length,
-                          itemBuilder: (context, index) {
-                            final doc = _docs[index];
-                            final pieces =
-                                (doc['totalPieces'] as num?)?.toInt() ?? 0;
-                            final party = '${doc['partyName'] ?? ''}'.trim();
-                            final external =
-                                '${doc['external_no'] ?? ''}'.trim();
-                            return Card(
-                              child: ListTile(
-                                leading: CircleAvatar(
-                                  child: Icon(
-                                      _iconOf('${doc['kind'] ?? ''}'),
-                                      size: 20),
-                                ),
-                                title: Text(
-                                  '${doc['doc_no'] ?? ''}'
-                                  '${external.isEmpty ? '' : ' • $external'}',
-                                ),
-                                subtitle: Text([
-                                  samDocKindLabel('${doc['kind'] ?? ''}'),
-                                  '${doc['doc_date'] ?? ''}',
-                                  if (party.isNotEmpty) party,
-                                  if (pieces > 0) '$pieces قطعة',
-                                  if ('${doc['invoice_value'] ?? ''}'
-                                      .trim()
-                                      .isNotEmpty)
-                                    '${doc['invoice_value']}',
-                                ].join(' • ')),
-                                trailing: PopupMenuButton<String>(
-                                  onSelected: (value) {
-                                    if (value == 'edit') {
-                                      _openEditor(
-                                          '${doc['kind']}', _intOf(doc['id']));
-                                    } else if (value == 'delete') {
-                                      _delete(doc);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                        value: 'edit',
-                                        child: Text(SamSession.can('edit')
-                                            ? 'فتح / تعديل'
-                                            : 'عرض المستند')),
-                                    if (SamSession.can('delete'))
-                                      const PopupMenuItem(
-                                          value: 'delete',
-                                          child: Text('حذف')),
-                                  ],
-                                ),
-                                onTap: () => _openEditor(
-                                    '${doc['kind']}', _intOf(doc['id'])),
-                              ),
-                            );
-                          },
-                        ),
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'لا توجد مستندات مطابقة.\nأضف مستنداً جديداً بالزر بالأسفل.',
+                        textAlign: TextAlign.center,
                       ),
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _reload,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+                      itemCount: _docs.length,
+                      itemBuilder: (context, index) {
+                        final doc = _docs[index];
+                        final pieces =
+                            (doc['totalPieces'] as num?)?.toInt() ?? 0;
+                        final party = '${doc['partyName'] ?? ''}'.trim();
+                        final external = '${doc['external_no'] ?? ''}'.trim();
+                        return Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: docKindColor(
+                                '${doc['kind'] ?? ''}',
+                              ).withValues(alpha: 0.14),
+                              child: Icon(
+                                _iconOf('${doc['kind'] ?? ''}'),
+                                size: 20,
+                                color: docKindColor('${doc['kind'] ?? ''}'),
+                              ),
+                            ),
+                            title: Text(
+                              '${doc['doc_no'] ?? ''}'
+                              '${external.isEmpty ? '' : ' • $external'}',
+                            ),
+                            subtitle: Text(
+                              [
+                                samDocKindLabel('${doc['kind'] ?? ''}'),
+                                '${doc['doc_date'] ?? ''}',
+                                if (party.isNotEmpty) party,
+                                if (pieces > 0) '$pieces قطعة',
+                                if ('${doc['invoice_value'] ?? ''}'
+                                    .trim()
+                                    .isNotEmpty)
+                                  '${doc['invoice_value']}',
+                              ].join(' • '),
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  _openEditor(
+                                    '${doc['kind']}',
+                                    _intOf(doc['id']),
+                                  );
+                                } else if (value == 'delete') {
+                                  _delete(doc);
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text(
+                                    SamSession.can('edit')
+                                        ? 'فتح / تعديل'
+                                        : 'عرض المستند',
+                                  ),
+                                ),
+                                if (SamSession.can('delete'))
+                                  const PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('حذف'),
+                                  ),
+                              ],
+                            ),
+                            onTap: () => _openEditor(
+                              '${doc['kind']}',
+                              _intOf(doc['id']),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),

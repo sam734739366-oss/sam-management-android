@@ -228,10 +228,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               items: [
                 const DropdownMenuItem<int?>(
-                    value: null, child: Text('كل المخازن')),
+                  value: null,
+                  child: Text('كل المخازن'),
+                ),
                 for (final wh in _warehouses)
-                  DropdownMenuItem<int?>(
-                      value: wh.id, child: Text(wh.name)),
+                  DropdownMenuItem<int?>(value: wh.id, child: Text(wh.name)),
               ],
               onChanged: (v) => setState(() => _warehouseId = v),
             ),
@@ -247,12 +248,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               items: [
                 const DropdownMenuItem<int?>(
-                    value: null, child: Text('كل الأصناف')),
+                  value: null,
+                  child: Text('كل الأصناف'),
+                ),
                 for (final item in _items)
                   DropdownMenuItem<int?>(
-                      value: item.id,
-                      child: Text('${item.code} — ${item.name}',
-                          overflow: TextOverflow.ellipsis)),
+                    value: item.id,
+                    child: Text(
+                      '${item.code} — ${item.name}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
               ],
               onChanged: (v) => setState(() => _itemId = v),
             ),
@@ -268,10 +274,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               items: [
                 const DropdownMenuItem<int?>(
-                    value: null, child: Text('كل الأطراف')),
+                  value: null,
+                  child: Text('كل الأطراف'),
+                ),
                 for (final party in _parties)
                   DropdownMenuItem<int?>(
-                      value: party.id, child: Text(party.name)),
+                    value: party.id,
+                    child: Text(party.name),
+                  ),
               ],
               onChanged: (v) => setState(() => _partyId = v),
             ),
@@ -279,6 +289,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           if (_needsKind) ...[
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _kind,
               decoration: const InputDecoration(
                 labelText: 'نوع المستند (اختياري)',
@@ -299,7 +310,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Icon(Icons.play_arrow),
             label: Text(_busy ? 'جار إنشاء التقرير…' : 'عرض التقرير'),
           ),
@@ -322,17 +334,20 @@ class _ReportView extends StatelessWidget {
       return const Card(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Text('لا توجد بيانات مطابقة للفلاتر.',
-              textAlign: TextAlign.center),
+          child: Text(
+            'لا توجد بيانات مطابقة للفلاتر.',
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(result.title,
-            style:
-                const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(
+          result.title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         if (result.note.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(result.note, style: const TextStyle(fontSize: 12)),
@@ -346,21 +361,20 @@ class _ReportView extends StatelessWidget {
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
-              headingRowColor:
-                  WidgetStatePropertyAll(Colors.grey.shade200),
+              headingRowColor: WidgetStatePropertyAll(Colors.grey.shade200),
               columns: [
                 for (final column in result.columns)
                   DataColumn(
-                      label: Text(column,
-                          style:
-                              const TextStyle(fontWeight: FontWeight.bold))),
+                    label: Text(
+                      column,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
               ],
               rows: [
                 for (final row in result.rows)
                   DataRow(
-                    cells: [
-                      for (final cell in row) DataCell(Text(cell)),
-                    ],
+                    cells: [for (final cell in row) DataCell(Text(cell))],
                   ),
               ],
             ),

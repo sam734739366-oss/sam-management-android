@@ -44,12 +44,15 @@ class _FiscalScreenState extends State<FiscalScreen> {
 
   Future<void> _showForm([Map<String, Object?>? existing]) async {
     final now = DateTime.now();
-    final name =
-        TextEditingController(text: '${existing?['name'] ?? now.year}');
+    final name = TextEditingController(
+      text: '${existing?['name'] ?? now.year}',
+    );
     final start = TextEditingController(
-        text: '${existing?['start_date'] ?? '${now.year}-01-01'}');
+      text: '${existing?['start_date'] ?? '${now.year}-01-01'}',
+    );
     final end = TextEditingController(
-        text: '${existing?['end_date'] ?? '${now.year}-12-31'}');
+      text: '${existing?['end_date'] ?? '${now.year}-12-31'}',
+    );
     var activate = ((existing?['is_active'] as num?)?.toInt() ?? 0) == 1;
     final formKey = GlobalKey<FormState>();
 
@@ -108,8 +111,9 @@ class _FiscalScreenState extends State<FiscalScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -133,8 +137,7 @@ class _FiscalScreenState extends State<FiscalScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -219,8 +222,10 @@ class _FiscalScreenState extends State<FiscalScreen> {
                           style: const TextStyle(fontSize: 12),
                         ),
                       if (preview!.length > 8)
-                        Text('… و ${preview!.length - 8} سطور أخرى',
-                            style: const TextStyle(fontSize: 12)),
+                        Text(
+                          '… و ${preview!.length - 8} سطور أخرى',
+                          style: const TextStyle(fontSize: 12),
+                        ),
                     ],
                   ],
                 ),
@@ -229,8 +234,9 @@ class _FiscalScreenState extends State<FiscalScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -254,23 +260,25 @@ class _FiscalScreenState extends State<FiscalScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-              'تم ترحيل وفتح ${result['name']} (${result['itemCount']} صنف، ${result['rowCount']} سطر افتتاحي).'),
+            'تم ترحيل وفتح ${result['name']} (${result['itemCount']} صنف، ${result['rowCount']} سطر افتتاحي).',
+          ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
   Future<void> _showRolloverDetails(Map<String, Object?> year) async {
-    final info = await InventoryDb.instance
-        .fiscalRolloverInfo((year['id'] as num).toInt());
+    final info = await InventoryDb.instance.fiscalRolloverInfo(
+      (year['id'] as num).toInt(),
+    );
     if (!mounted) return;
     if (info == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('لا يوجد سجل ترحيل لهذه السنة.')));
+        const SnackBar(content: Text('لا يوجد سجل ترحيل لهذه السنة.')),
+      );
       return;
     }
     final opening = (info['opening'] as List).cast<Map<String, Object?>>();
@@ -287,7 +295,9 @@ class _FiscalScreenState extends State<FiscalScreen> {
               children: [
                 Text('تاريخ الترحيل: ${info['createdAt']}'),
                 Text('بداية الفترة: ${info['startDate']}'),
-                Text('الأصناف: ${info['itemCount']} • العملاء: ${info['partyCount']} • الإجمالي: ${info['totalPieces']}'),
+                Text(
+                  'الأصناف: ${info['itemCount']} • العملاء: ${info['partyCount']} • الإجمالي: ${info['totalPieces']}',
+                ),
                 const Divider(height: 16),
                 if (opening.isEmpty)
                   const Text('لا توجد أرصدة افتتاحية مسجلة.')
@@ -306,8 +316,9 @@ class _FiscalScreenState extends State<FiscalScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('إغلاق')),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إغلاق'),
+          ),
         ],
       ),
     );
@@ -351,24 +362,27 @@ class _FiscalScreenState extends State<FiscalScreen> {
                 if (_years.isEmpty)
                   const Padding(
                     padding: EdgeInsets.all(24),
-                    child: Text('لا توجد سنوات مالية.',
-                        textAlign: TextAlign.center),
+                    child: Text(
+                      'لا توجد سنوات مالية.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 for (final year in _years)
                   Card(
                     child: ListTile(
                       leading: CircleAvatar(
-                        child: Icon(((year['is_active'] as num?)?.toInt() ??
-                                    0) ==
-                                1
-                            ? Icons.check_circle
-                            : Icons.calendar_month_outlined),
+                        child: Icon(
+                          ((year['is_active'] as num?)?.toInt() ?? 0) == 1
+                              ? Icons.check_circle
+                              : Icons.calendar_month_outlined,
+                        ),
                       ),
                       title: Text('${year['name']}'),
                       subtitle: Text(
-                          '${year['start_date']} — ${year['end_date']}'
-                          '${((year['is_active'] as num?)?.toInt() ?? 0) == 1 ? ' • نشطة' : ''}'
-                          '${year['rolled_at'] != null ? '\nمرحل في ${year['rolled_at']} (${year['rolloverItems']} صنف)' : ''}'),
+                        '${year['start_date']} — ${year['end_date']}'
+                        '${((year['is_active'] as num?)?.toInt() ?? 0) == 1 ? ' • نشطة' : ''}'
+                        '${year['rolled_at'] != null ? '\nمرحل في ${year['rolled_at']} (${year['rolloverItems']} صنف)' : ''}',
+                      ),
                       isThreeLine: year['rolled_at'] != null,
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) {
@@ -382,13 +396,19 @@ class _FiscalScreenState extends State<FiscalScreen> {
                         },
                         itemBuilder: (context) => [
                           const PopupMenuItem(
-                              value: 'edit', child: Text('تعديل')),
+                            value: 'edit',
+                            child: Text('تعديل'),
+                          ),
                           if (((year['is_active'] as num?)?.toInt() ?? 0) != 1)
                             const PopupMenuItem(
-                                value: 'activate', child: Text('تفعيل')),
+                              value: 'activate',
+                              child: Text('تفعيل'),
+                            ),
                           if (year['rolled_at'] != null)
                             const PopupMenuItem(
-                                value: 'rollover', child: Text('تفاصيل الترحيل')),
+                              value: 'rollover',
+                              child: Text('تفاصيل الترحيل'),
+                            ),
                         ],
                       ),
                       onTap: () => _showForm(year),

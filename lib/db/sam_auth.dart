@@ -23,16 +23,16 @@ abstract final class SamAuth {
 
   static String hashPassword(String password, String salt) {
     final derivator = Scrypt()
-      ..init(ScryptParameters(
-        _n,
-        _r,
-        _p,
-        _length,
-        Uint8List.fromList(utf8.encode(salt)),
-      ));
-    final key = derivator.process(
-      Uint8List.fromList(utf8.encode(password)),
-    );
+      ..init(
+        ScryptParameters(
+          _n,
+          _r,
+          _p,
+          _length,
+          Uint8List.fromList(utf8.encode(salt)),
+        ),
+      );
+    final key = derivator.process(Uint8List.fromList(utf8.encode(password)));
     return key.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 

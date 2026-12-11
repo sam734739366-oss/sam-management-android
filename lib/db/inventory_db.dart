@@ -42,15 +42,14 @@ class ReportFilters {
     int? itemId,
     int? partyId,
     String? kind,
-  }) =>
-      ReportFilters(
-        from: from ?? this.from,
-        to: to ?? this.to,
-        warehouseId: warehouseId ?? this.warehouseId,
-        itemId: itemId ?? this.itemId,
-        partyId: partyId ?? this.partyId,
-        kind: kind ?? this.kind,
-      );
+  }) => ReportFilters(
+    from: from ?? this.from,
+    to: to ?? this.to,
+    warehouseId: warehouseId ?? this.warehouseId,
+    itemId: itemId ?? this.itemId,
+    partyId: partyId ?? this.partyId,
+    kind: kind ?? this.kind,
+  );
 }
 
 /// طبقة التخزين المحلي: نفس مخطط SAM v0.15.0 بالكامل.
@@ -63,6 +62,9 @@ class InventoryDb {
 
   Database? _db;
   String? _dbPath;
+
+  /// مسار بديل للاختبارات فقط حتى لا تتصادم ملفات الاختبار مع sam.db.
+  static String? testDatabasePath;
 
   /// 3 = مخطط سطح المكتب v0.15.0 الكامل شاملاً جداول التقارير الذكية smart_*.
   static const int schemaVersion = 3;
@@ -77,13 +79,10 @@ class InventoryDb {
     return _dbPath!;
   }
 
-  static String _today() =>
-      DateTime.now().toIso8601String().substring(0, 10);
+  static String _today() => DateTime.now().toIso8601String().substring(0, 10);
 
-  static String _now() => DateTime.now()
-      .toIso8601String()
-      .replaceFirst('T', ' ')
-      .substring(0, 19);
+  static String _now() =>
+      DateTime.now().toIso8601String().replaceFirst('T', ' ').substring(0, 19);
 
   static bool _validDate(String value) =>
       RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value);
@@ -103,7 +102,7 @@ class InventoryDb {
 
   Future<Database> _open() async {
     final dir = await getDatabasesPath();
-    final path = '$dir/sam.db';
+    final path = testDatabasePath ?? '$dir/sam.db';
     final legacyPath = '$dir/warehouse_inventory.db';
     if (!await File(path).exists() && await File(legacyPath).exists()) {
       await _migrateLegacy(legacyPath, path);
@@ -149,11 +148,23 @@ class InventoryDb {
 
     await add('warehouses', 'location', 'location TEXT');
     await add('doc_lines', 'sign', 'sign INTEGER NOT NULL DEFAULT 1');
-    await add('doc_lines', 'cartons_part', 'cartons_part INTEGER NOT NULL DEFAULT 0');
+    await add(
+      'doc_lines',
+      'cartons_part',
+      'cartons_part INTEGER NOT NULL DEFAULT 0',
+    );
     await add('doc_lines', 'bags_part', 'bags_part INTEGER NOT NULL DEFAULT 0');
-    await add('doc_lines', 'unit_count', 'unit_count INTEGER NOT NULL DEFAULT 0');
+    await add(
+      'doc_lines',
+      'unit_count',
+      'unit_count INTEGER NOT NULL DEFAULT 0',
+    );
     await add('doc_lines', 'unit_part', 'unit_part INTEGER NOT NULL DEFAULT 0');
-    await add('prod_receipt_lines', 'breaks', 'breaks INTEGER NOT NULL DEFAULT 0');
+    await add(
+      'prod_receipt_lines',
+      'breaks',
+      'breaks INTEGER NOT NULL DEFAULT 0',
+    );
     await add('documents', 'external_no', 'external_no TEXT');
     await add('documents', 'blowing_fee', 'blowing_fee TEXT');
     await add('documents', 'batch_id', 'batch_id INTEGER');
@@ -161,8 +172,16 @@ class InventoryDb {
     await add('items', 'unit_label', 'unit_label TEXT');
     await add('items', 'unit_pieces', 'unit_pieces INTEGER NOT NULL DEFAULT 0');
     await add('items', 'image', 'image TEXT');
-    await add('items', 'min_good_alert', 'min_good_alert INTEGER NOT NULL DEFAULT 0');
-    await add('items', 'max_defect_alert', 'max_defect_alert INTEGER NOT NULL DEFAULT 0');
+    await add(
+      'items',
+      'min_good_alert',
+      'min_good_alert INTEGER NOT NULL DEFAULT 0',
+    );
+    await add(
+      'items',
+      'max_defect_alert',
+      'max_defect_alert INTEGER NOT NULL DEFAULT 0',
+    );
     for (final table in [
       'prod_issues',
       'prod_receipts',
@@ -176,12 +195,16 @@ class InventoryDb {
     }
     await add('smart_periods', 'mapping_json', 'mapping_json TEXT');
     await add('smart_periods', 'allocation_json', 'allocation_json TEXT');
-    await add('smart_targets', 'item_id',
-        'item_id INTEGER REFERENCES items(id) ON DELETE RESTRICT');
+    await add(
+      'smart_targets',
+      'item_id',
+      'item_id INTEGER REFERENCES items(id) ON DELETE RESTRICT',
+    );
   }
 
   Future<void> _seedDefaults(Database db) async {
-    final warehouseCount = Sqflite.firstIntValue(
+    final warehouseCount =
+        Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM warehouses'),
         ) ??
         0;
@@ -196,13 +219,18 @@ class InventoryDb {
       });
     }
 
-    final metaRows = await db.query('meta',
-        columns: ['value'], where: 'key = ?', whereArgs: ['schema_version']);
+    final metaRows = await db.query(
+      'meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['schema_version'],
+    );
     if (metaRows.isEmpty) {
       await db.insert('meta', {'key': 'schema_version', 'value': '1'});
     }
 
-    final userCount = Sqflite.firstIntValue(
+    final userCount =
+        Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM users'),
         ) ??
         0;
@@ -216,18 +244,25 @@ class InventoryDb {
         'role': 'admin',
         'is_active': 1,
         'screens': jsonEncode(samAllScreens),
-        'perms': jsonEncode(
-            {'view': true, 'add': true, 'edit': true, 'delete': true}),
+        'perms': jsonEncode({
+          'view': true,
+          'add': true,
+          'edit': true,
+          'delete': true,
+        }),
       });
     }
 
-    final activeYear = Sqflite.firstIntValue(
+    final activeYear =
+        Sqflite.firstIntValue(
           await db.rawQuery(
-              'SELECT COUNT(*) FROM fiscal_years WHERE is_active=1'),
+            'SELECT COUNT(*) FROM fiscal_years WHERE is_active=1',
+          ),
         ) ??
         0;
     if (activeYear == 0) {
-      final years = Sqflite.firstIntValue(
+      final years =
+          Sqflite.firstIntValue(
             await db.rawQuery('SELECT COUNT(*) FROM fiscal_years'),
           ) ??
           0;
@@ -252,11 +287,15 @@ class InventoryDb {
       'company_address': '',
       'currency': 'ريال يمني',
     }.entries) {
-      final existing = await db.query('settings',
-          columns: ['key'], where: 'key = ?', whereArgs: [entry.key], limit: 1);
+      final existing = await db.query(
+        'settings',
+        columns: ['key'],
+        where: 'key = ?',
+        whereArgs: [entry.key],
+        limit: 1,
+      );
       if (existing.isEmpty) {
-        await db.insert(
-            'settings', {'key': entry.key, 'value': entry.value});
+        await db.insert('settings', {'key': entry.key, 'value': entry.value});
       }
     }
   }
@@ -267,16 +306,17 @@ class InventoryDb {
     try {
       old = await openDatabase(legacyPath, readOnly: true);
       final tables = (await old.rawQuery(
-              "SELECT name FROM sqlite_master WHERE type='table'"))
-          .map((row) => _str(row['name']))
-          .toSet();
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      )).map((row) => _str(row['name'])).toSet();
       if (!tables.contains('items')) throw const FormatException('legacy');
 
-      final whRows =
-          tables.contains('warehouses') ? await old.query('warehouses') : [];
+      final whRows = tables.contains('warehouses')
+          ? await old.query('warehouses')
+          : [];
       final itemRows = await old.query('items');
-      final moveRows =
-          tables.contains('movements') ? await old.query('movements') : [];
+      final moveRows = tables.contains('movements')
+          ? await old.query('movements')
+          : [];
 
       final fresh = await openDatabase(
         newPath,
@@ -321,7 +361,10 @@ class InventoryDb {
             'pieces_per_bag': _int(row['pieces_per_bag']),
             'is_active': _int(row['is_active'], 1),
             'created_at': _str(row['created_at'], _now()),
-            'updated_at': _str(row['updated_at'], _str(row['created_at'], _now())),
+            'updated_at': _str(
+              row['updated_at'],
+              _str(row['created_at'], _now()),
+            ),
           });
           itemMap[_int(row['id'])] = id;
         }
@@ -338,7 +381,9 @@ class InventoryDb {
           await txn.insert('stock_moves', {
             'item_id': itemId,
             'warehouse_id': warehouseId,
-            'bucket': _str(row['bucket'], 'good') == 'defect' ? 'defect' : 'good',
+            'bucket': _str(row['bucket'], 'good') == 'defect'
+                ? 'defect'
+                : 'good',
             'piece_delta': (isOut ? -quantity : quantity).round(),
             'carton_qty': _double(row['carton_qty']).round(),
             'bag_qty': _double(row['bag_qty']).round(),
@@ -386,7 +431,8 @@ class InventoryDb {
     return rows.map(Warehouse.fromMap).toList();
   }
 
-  Future<List<Warehouse>> getAllWarehouses() => getWarehouses(includeInactive: true);
+  Future<List<Warehouse>> getAllWarehouses() =>
+      getWarehouses(includeInactive: true);
 
   Future<int> addWarehouse({
     required String name,
@@ -404,8 +450,13 @@ class InventoryDb {
     final cleanCode = code.trim().isEmpty
         ? 'WH-${DateTime.now().microsecondsSinceEpoch % 1000000}'
         : code.trim();
-    final clash = await db.query('warehouses',
-        columns: ['id'], where: 'code = ?', whereArgs: [cleanCode], limit: 1);
+    final clash = await db.query(
+      'warehouses',
+      columns: ['id'],
+      where: 'code = ?',
+      whereArgs: [cleanCode],
+      limit: 1,
+    );
     if (clash.isNotEmpty) {
       throw const FormatException('كود المخزن مستخدم بالفعل');
     }
@@ -421,11 +472,13 @@ class InventoryDb {
 
   Future<void> updateWarehouse(Warehouse warehouse) async {
     final db = await database;
-    final clash = await db.query('warehouses',
-        columns: ['id'],
-        where: 'code = ? AND id <> ?',
-        whereArgs: [warehouse.code.trim(), warehouse.id],
-        limit: 1);
+    final clash = await db.query(
+      'warehouses',
+      columns: ['id'],
+      where: 'code = ? AND id <> ?',
+      whereArgs: [warehouse.code.trim(), warehouse.id],
+      limit: 1,
+    );
     if (clash.isNotEmpty) {
       throw const FormatException('كود المخزن مستخدم بالفعل');
     }
@@ -446,20 +499,28 @@ class InventoryDb {
 
   Future<void> deleteWarehouse(int id) async {
     final db = await database;
-    final moves = await db.query('stock_moves',
-        columns: ['id'], where: 'warehouse_id = ?', whereArgs: [id], limit: 1);
+    final moves = await db.query(
+      'stock_moves',
+      columns: ['id'],
+      where: 'warehouse_id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
     final docs = await db.rawQuery(
       'SELECT id FROM documents WHERE warehouse_id=? OR dest_warehouse_id=? LIMIT 1',
       [id, id],
     );
-    final lines = await db.query('doc_lines',
-        columns: ['id'],
-        where: 'warehouse_id = ? OR dest_warehouse_id = ?',
-        whereArgs: [id, id],
-        limit: 1);
+    final lines = await db.query(
+      'doc_lines',
+      columns: ['id'],
+      where: 'warehouse_id = ? OR dest_warehouse_id = ?',
+      whereArgs: [id, id],
+      limit: 1,
+    );
     if (moves.isNotEmpty || docs.isNotEmpty || lines.isNotEmpty) {
       throw const FormatException(
-          'لا يمكن حذف مخزن مستخدم في حركات أو مستندات. عطّله من التعديل بدلاً من حذفه.');
+        'لا يمكن حذف مخزن مستخدم في حركات أو مستندات. عطّله من التعديل بدلاً من حذفه.',
+      );
     }
     await db.delete('warehouses', where: 'id = ?', whereArgs: [id]);
   }
@@ -481,8 +542,7 @@ class InventoryDb {
       args.addAll([like, like, like]);
     }
     final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
-    final rows = await db.rawQuery(
-      '''
+    final rows = await db.rawQuery('''
       SELECT i.*,
         COALESCE(SUM(CASE WHEN m.bucket='good' AND m.piece_delta>0 THEN m.piece_delta ELSE 0 END),0) AS total_in,
         COALESCE(SUM(CASE WHEN m.bucket='good' AND m.piece_delta<0 THEN -m.piece_delta ELSE 0 END),0) AS total_out,
@@ -492,9 +552,7 @@ class InventoryDb {
       $where
       GROUP BY i.id
       ORDER BY i.name COLLATE NOCASE
-      ''',
-      args,
-    );
+      ''', args);
     return rows.map(InventoryItem.fromMap).toList();
   }
 
@@ -544,8 +602,13 @@ class InventoryDb {
     final cleanCode = code.trim().isEmpty
         ? 'ITM-${DateTime.now().microsecondsSinceEpoch % 1000000}'
         : code.trim();
-    final existingByCode = await db.query('items',
-        columns: ['id'], where: 'code = ?', whereArgs: [cleanCode], limit: 1);
+    final existingByCode = await db.query(
+      'items',
+      columns: ['id'],
+      where: 'code = ?',
+      whereArgs: [cleanCode],
+      limit: 1,
+    );
     if (existingByCode.isNotEmpty) {
       return (existingByCode.first['id'] as num).toInt();
     }
@@ -566,11 +629,13 @@ class InventoryDb {
 
   Future<void> updateItem(InventoryItem item) async {
     final db = await database;
-    final clash = await db.query('items',
-        columns: ['id'],
-        where: 'code = ? AND id <> ?',
-        whereArgs: [item.code.trim(), item.id],
-        limit: 1);
+    final clash = await db.query(
+      'items',
+      columns: ['id'],
+      where: 'code = ? AND id <> ?',
+      whereArgs: [item.code.trim(), item.id],
+      limit: 1,
+    );
     if (clash.isNotEmpty) {
       throw const FormatException('كود الصنف مستخدم بالفعل');
     }
@@ -583,8 +648,9 @@ class InventoryDb {
         'category': item.category.trim(),
         'pieces_per_carton': item.piecesPerCarton,
         'pieces_per_bag': item.piecesPerBag,
-        'unit_label':
-            item.unitLabel.trim().isEmpty ? null : item.unitLabel.trim(),
+        'unit_label': item.unitLabel.trim().isEmpty
+            ? null
+            : item.unitLabel.trim(),
         'unit_pieces': item.unitPieces,
         'min_good_alert': item.minGoodAlert,
         'max_defect_alert': item.maxDefectAlert,
@@ -598,13 +664,24 @@ class InventoryDb {
 
   Future<void> deleteItem(int itemId) async {
     final db = await database;
-    final moves = await db.query('stock_moves',
-        columns: ['id'], where: 'item_id = ?', whereArgs: [itemId], limit: 1);
-    final lines = await db.query('doc_lines',
-        columns: ['id'], where: 'item_id = ?', whereArgs: [itemId], limit: 1);
+    final moves = await db.query(
+      'stock_moves',
+      columns: ['id'],
+      where: 'item_id = ?',
+      whereArgs: [itemId],
+      limit: 1,
+    );
+    final lines = await db.query(
+      'doc_lines',
+      columns: ['id'],
+      where: 'item_id = ?',
+      whereArgs: [itemId],
+      limit: 1,
+    );
     if (moves.isNotEmpty || lines.isNotEmpty) {
       throw const FormatException(
-          'لا يمكن حذف صنف له حركات أو مستندات. عطّله من التعديل بدلاً من حذفه.');
+        'لا يمكن حذف صنف له حركات أو مستندات. عطّله من التعديل بدلاً من حذفه.',
+      );
     }
     await db.delete('items', where: 'id = ?', whereArgs: [itemId]);
   }
@@ -657,7 +734,10 @@ class InventoryDb {
     });
   }
 
-  Future<List<StockMovement>> getMovements(int itemId, {int limit = 300}) async {
+  Future<List<StockMovement>> getMovements(
+    int itemId, {
+    int limit = 300,
+  }) async {
     final db = await database;
     final rows = await db.rawQuery(
       '''
@@ -737,15 +817,31 @@ class InventoryDb {
 
   Future<void> deleteParty(int id) async {
     final db = await database;
-    final docs = await db.query('documents',
-        columns: ['id'], where: 'party_id = ?', whereArgs: [id], limit: 1);
-    final moves = await db.query('stock_moves',
-        columns: ['id'], where: 'party_id = ?', whereArgs: [id], limit: 1);
-    final tolling = await db.query('tolling_orders',
-        columns: ['id'], where: 'party_id = ?', whereArgs: [id], limit: 1);
+    final docs = await db.query(
+      'documents',
+      columns: ['id'],
+      where: 'party_id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    final moves = await db.query(
+      'stock_moves',
+      columns: ['id'],
+      where: 'party_id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    final tolling = await db.query(
+      'tolling_orders',
+      columns: ['id'],
+      where: 'party_id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
     if (docs.isNotEmpty || moves.isNotEmpty || tolling.isNotEmpty) {
       throw const FormatException(
-          'لا يمكن حذف طرف مرتبط بمستندات أو حركات. عطّله من التعديل بدلاً من حذفه.');
+        'لا يمكن حذف طرف مرتبط بمستندات أو حركات. عطّله من التعديل بدلاً من حذفه.',
+      );
     }
     await db.delete('parties', where: 'id = ?', whereArgs: [id]);
   }
@@ -754,11 +850,10 @@ class InventoryDb {
 
   Future<Map<String, int>> documentKindCounts() async {
     final db = await database;
-    final rows = await db
-        .rawQuery('SELECT kind, COUNT(*) AS n FROM documents GROUP BY kind');
-    return {
-      for (final row in rows) _str(row['kind']): _int(row['n']),
-    };
+    final rows = await db.rawQuery(
+      'SELECT kind, COUNT(*) AS n FROM documents GROUP BY kind',
+    );
+    return {for (final row in rows) _str(row['kind']): _int(row['n'])};
   }
 
   Future<String> nextDocNo(String kind, [String? docDate]) async {
@@ -771,15 +866,15 @@ class InventoryDb {
       [date, date],
     );
     final calendarYear = date.substring(0, 4);
-    final calendarPeriod = fiscal.isNotEmpty &&
+    final calendarPeriod =
+        fiscal.isNotEmpty &&
         _str(fiscal.first['start_date']) == '$calendarYear-01-01' &&
         _str(fiscal.first['end_date']) == '$calendarYear-12-31';
     final period = fiscal.isNotEmpty && !calendarPeriod
         ? _str(fiscal.first['start_date']).replaceAll('-', '')
         : calendarYear;
     var n = await _docNoMax(db, kind, period) + 1;
-    String candidate =
-        '${meta.prefix}-$period-${n.toString().padLeft(4, '0')}';
+    String candidate = '${meta.prefix}-$period-${n.toString().padLeft(4, '0')}';
     while (await _docNoExists(db, kind, candidate)) {
       n += 1;
       candidate = '${meta.prefix}-$period-${n.toString().padLeft(4, '0')}';
@@ -787,18 +882,21 @@ class InventoryDb {
     return candidate;
   }
 
-  Future<int> _docNoMax(
-      DatabaseExecutor db, String kind, String period) async {
+  Future<int> _docNoMax(DatabaseExecutor db, String kind, String period) async {
     final meta = samDocKindOf(kind)!;
     var max = 0;
     final rows = await db.rawQuery(
-        'SELECT doc_no FROM documents WHERE kind=?', [kind]);
+      'SELECT doc_no FROM documents WHERE kind=?',
+      [kind],
+    );
     final all = <String>[for (final row in rows) _str(row['doc_no'])];
     if (kind == 'tolling_in') {
       final orders = await db.rawQuery('SELECT doc_no FROM tolling_orders');
       all.addAll(orders.map((row) => _str(row['doc_no'])));
     }
-    final pattern = RegExp('^${RegExp.escape(meta.prefix)}-(\\d{4}|\\d{8})-(\\d{4,})\$');
+    final pattern = RegExp(
+      '^${RegExp.escape(meta.prefix)}-(\\d{4}|\\d{8})-(\\d{4,})\$',
+    );
     final legacy = RegExp('^${RegExp.escape(meta.prefix)}-(\\d{4,})\$');
     for (final no in all) {
       final match = pattern.firstMatch(no);
@@ -811,17 +909,22 @@ class InventoryDb {
       }
       if (sequence != null && sequence > max) max = sequence;
     }
-    final remembered = await db.query('meta',
-        columns: ['value'],
-        where: 'key = ?',
-        whereArgs: ['docno_max:$kind:$period'],
-        limit: 1);
+    final remembered = await db.query(
+      'meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['docno_max:$kind:$period'],
+      limit: 1,
+    );
     final stored = remembered.isEmpty ? 0 : _int(remembered.first['value']);
     return max > stored ? max : stored;
   }
 
   Future<bool> _docNoExists(
-      DatabaseExecutor db, String kind, String docNo) async {
+    DatabaseExecutor db,
+    String kind,
+    String docNo,
+  ) async {
     if (kind == 'tolling_in') {
       final rows = await db.rawQuery(
         'SELECT 1 FROM documents WHERE doc_no=? UNION ALL SELECT 1 FROM tolling_orders WHERE doc_no=? LIMIT 1',
@@ -829,25 +932,39 @@ class InventoryDb {
       );
       return rows.isNotEmpty;
     }
-    final rows = await db.query('documents',
-        columns: ['id'], where: 'doc_no = ?', whereArgs: [docNo], limit: 1);
+    final rows = await db.query(
+      'documents',
+      columns: ['id'],
+      where: 'doc_no = ?',
+      whereArgs: [docNo],
+      limit: 1,
+    );
     return rows.isNotEmpty;
   }
 
   Future<void> _rememberDocNo(
-      DatabaseExecutor db, String kind, String docNo) async {
+    DatabaseExecutor db,
+    String kind,
+    String docNo,
+  ) async {
     final meta = samDocKindOf(kind);
     if (meta == null) return;
-    final pattern =
-        RegExp('^${RegExp.escape(meta.prefix)}-(\\d{4}|\\d{8})-(\\d{4,})\$');
+    final pattern = RegExp(
+      '^${RegExp.escape(meta.prefix)}-(\\d{4}|\\d{8})-(\\d{4,})\$',
+    );
     final match = pattern.firstMatch(docNo);
     if (match == null) return;
     final period = match.group(1)!;
     final sequence = int.tryParse(match.group(2)!) ?? 0;
     if (sequence <= 0) return;
     final key = 'docno_max:$kind:$period';
-    final existing = await db.query('meta',
-        columns: ['value'], where: 'key = ?', whereArgs: [key], limit: 1);
+    final existing = await db.query(
+      'meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
     if (existing.isNotEmpty && _int(existing.first['value']) >= sequence) {
       return;
     }
@@ -908,10 +1025,12 @@ class InventoryDb {
       ],
     );
     return rows
-        .map((row) => <String, Object?>{
-              ...row,
-              'kindAr': samDocKindLabel(_str(row['kind'])),
-            })
+        .map(
+          (row) => <String, Object?>{
+            ...row,
+            'kindAr': samDocKindLabel(_str(row['kind'])),
+          },
+        )
         .toList();
   }
 
@@ -965,8 +1084,12 @@ class InventoryDb {
     final id = _int(payload['id']);
     Map<String, Object?>? current;
     if (id > 0) {
-      final rows = await db.query('documents',
-          where: 'id = ?', whereArgs: [id], limit: 1);
+      final rows = await db.query(
+        'documents',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
       if (rows.isNotEmpty) current = rows.first;
     }
     if (id > 0 && current == null) {
@@ -988,10 +1111,12 @@ class InventoryDb {
       if (itemId <= 0 || pieces <= 0) continue;
       line['item_id'] = itemId;
       line['pieces'] = pieces;
-      line['bucket'] =
-          _str(line['bucket'], 'good') == 'defect' ? 'defect' : 'good';
-      line['warehouse_id'] =
-          _int(line['warehouse_id']) > 0 ? _int(line['warehouse_id']) : null;
+      line['bucket'] = _str(line['bucket'], 'good') == 'defect'
+          ? 'defect'
+          : 'good';
+      line['warehouse_id'] = _int(line['warehouse_id']) > 0
+          ? _int(line['warehouse_id'])
+          : null;
       lines.add(line);
     }
     if (lines.isEmpty) {
@@ -1016,12 +1141,16 @@ class InventoryDb {
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
       if (meta.perLineWarehouse && _int(line['warehouse_id']) <= 0) {
-        throw FormatException('اختر مخزن السطر ${i + 1} — كل سطر يذهب إلى مخزنه');
+        throw FormatException(
+          'اختر مخزن السطر ${i + 1} — كل سطر يذهب إلى مخزنه',
+        );
       }
       if (kind == 'adjustment' &&
           _int(line['sign']) != 1 &&
           _int(line['sign']) != -1) {
-        throw FormatException('حدد اتجاه السطر ${i + 1}: زيادة (1) أو عجز (-1)');
+        throw FormatException(
+          'حدد اتجاه السطر ${i + 1}: زيادة (1) أو عجز (-1)',
+        );
       }
     }
 
@@ -1050,10 +1179,17 @@ class InventoryDb {
           : (given.isNotEmpty && !internalMatch ? given : null);
     }
 
-    var batchId = _int(payload['batch_id']) > 0 ? _int(payload['batch_id']) : null;
+    var batchId = _int(payload['batch_id']) > 0
+        ? _int(payload['batch_id'])
+        : null;
     if (batchId != null) {
-      final batch = await db.query('tolling_orders',
-          columns: ['id'], where: 'id = ?', whereArgs: [batchId], limit: 1);
+      final batch = await db.query(
+        'tolling_orders',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [batchId],
+        limit: 1,
+      );
       if (batch.isEmpty) throw const FormatException('دفعة العميل غير موجودة');
       batchId = _int(batch.first['id']);
     }
@@ -1080,12 +1216,21 @@ class InventoryDb {
       }
 
       if (id > 0) {
-        await txn.delete('stock_moves',
-            where: 'doc_id = ? AND doc_type = ?', whereArgs: [id, kind]);
-        await txn.delete('scrap_movements',
-            where: "doc_id = ? AND doc_type = 'prod_receipt'", whereArgs: [id]);
-        await txn.delete('doc_lines',
-            where: 'document_id = ?', whereArgs: [id]);
+        await txn.delete(
+          'stock_moves',
+          where: 'doc_id = ? AND doc_type = ?',
+          whereArgs: [id, kind],
+        );
+        await txn.delete(
+          'scrap_movements',
+          where: "doc_id = ? AND doc_type = 'prod_receipt'",
+          whereArgs: [id],
+        );
+        await txn.delete(
+          'doc_lines',
+          where: 'document_id = ?',
+          whereArgs: [id],
+        );
       }
 
       final invoiceValue = _str(payload['invoice_value']).trim();
@@ -1144,8 +1289,12 @@ class InventoryDb {
 
       Map<String, Object?>? batch;
       if (effectiveBatch != null) {
-        final batchRows = await txn.query('tolling_orders',
-            where: 'id = ?', whereArgs: [effectiveBatch], limit: 1);
+        final batchRows = await txn.query(
+          'tolling_orders',
+          where: 'id = ?',
+          whereArgs: [effectiveBatch],
+          limit: 1,
+        );
         if (batchRows.isNotEmpty) batch = batchRows.first;
       }
       final moveParty = batch != null
@@ -1189,8 +1338,16 @@ class InventoryDb {
             'sign': -1,
           });
           for (final entry in [
-            {'wh': src, 'delta': -pieces, 'note': lineNote.isEmpty ? 'نقل صادر' : lineNote},
-            {'wh': dst, 'delta': pieces, 'note': lineNote.isEmpty ? 'نقل وارد' : lineNote},
+            {
+              'wh': src,
+              'delta': -pieces,
+              'note': lineNote.isEmpty ? 'نقل صادر' : lineNote,
+            },
+            {
+              'wh': dst,
+              'delta': pieces,
+              'note': lineNote.isEmpty ? 'نقل وارد' : lineNote,
+            },
           ]) {
             await txn.insert('stock_moves', {
               'item_id': itemId,
@@ -1312,16 +1469,20 @@ class InventoryDb {
         );
         final bal = _int(balanceRows.first['bal']);
         if (bal < 0) {
-          final item = await txn.query('items',
-              columns: ['name', 'base_unit'],
-              where: 'id = ?',
-              whereArgs: [_int(line['item_id'])],
-              limit: 1);
-          final wh = await txn.query('warehouses',
-              columns: ['name'],
-              where: 'id = ?',
-              whereArgs: [warehouseId],
-              limit: 1);
+          final item = await txn.query(
+            'items',
+            columns: ['name', 'base_unit'],
+            where: 'id = ?',
+            whereArgs: [_int(line['item_id'])],
+            limit: 1,
+          );
+          final wh = await txn.query(
+            'warehouses',
+            columns: ['name'],
+            where: 'id = ?',
+            whereArgs: [warehouseId],
+            limit: 1,
+          );
           warnings.add(
             'رصيد «${item.isEmpty ? '' : _str(item.first['name'])}» في '
             '${wh.isEmpty ? '' : _str(wh.first['name'])} أصبح $bal '
@@ -1342,27 +1503,42 @@ class InventoryDb {
     final kind = _str(doc['kind']);
     final batchId = _int(doc['batch_id']);
     await db.transaction((txn) async {
-      await txn.delete('stock_moves',
-          where: 'doc_id = ? AND doc_type = ?', whereArgs: [id, kind]);
-      await txn.delete('scrap_movements',
-          where: "doc_id = ? AND doc_type = 'prod_receipt'", whereArgs: [id]);
-      await txn.delete('doc_lines',
-          where: 'document_id = ?', whereArgs: [id]);
+      await txn.delete(
+        'stock_moves',
+        where: 'doc_id = ? AND doc_type = ?',
+        whereArgs: [id, kind],
+      );
+      await txn.delete(
+        'scrap_movements',
+        where: "doc_id = ? AND doc_type = 'prod_receipt'",
+        whereArgs: [id],
+      );
+      await txn.delete('doc_lines', where: 'document_id = ?', whereArgs: [id]);
       await txn.delete('documents', where: 'id = ?', whereArgs: [id]);
       if (kind == 'tolling_in' && batchId > 0) {
-        final used = await txn.query('documents',
-            columns: ['id'],
-            where: 'batch_id = ? AND id <> ?',
-            whereArgs: [batchId, id],
-            limit: 1);
+        final used = await txn.query(
+          'documents',
+          columns: ['id'],
+          where: 'batch_id = ? AND id <> ?',
+          whereArgs: [batchId, id],
+          limit: 1,
+        );
         if (used.isEmpty) {
-          await txn.delete('scrap_movements',
-              where: "doc_id = ? AND doc_type = 'prod_receipt'",
-              whereArgs: [batchId]);
-          await txn.delete('tolling_lines',
-              where: 'order_id = ?', whereArgs: [batchId]);
-          await txn.delete('tolling_orders',
-              where: 'id = ?', whereArgs: [batchId]);
+          await txn.delete(
+            'scrap_movements',
+            where: "doc_id = ? AND doc_type = 'prod_receipt'",
+            whereArgs: [batchId],
+          );
+          await txn.delete(
+            'tolling_lines',
+            where: 'order_id = ?',
+            whereArgs: [batchId],
+          );
+          await txn.delete(
+            'tolling_orders',
+            where: 'id = ?',
+            whereArgs: [batchId],
+          );
         }
       }
     });
@@ -1407,8 +1583,8 @@ class InventoryDb {
       final status = delivered > 0 && delivered >= producedGood
           ? 'delivered'
           : (producedGood > 0
-              ? 'ready'
-              : (issued > 0 ? 'in-production' : 'received'));
+                ? 'ready'
+                : (issued > 0 ? 'in-production' : 'received'));
       return <String, Object?>{
         ...row,
         'remaining': remaining,
@@ -1437,16 +1613,27 @@ class InventoryDb {
     }
     var docDate = date;
     if (id != null && id > 0 && !_validDate(docDate)) {
-      final current = await db.query('tolling_orders',
-          columns: ['doc_date'], where: 'id = ?', whereArgs: [id], limit: 1);
+      final current = await db.query(
+        'tolling_orders',
+        columns: ['doc_date'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
       if (current.isNotEmpty) docDate = _str(current.first['doc_date']);
     }
     if (!_validDate(docDate)) docDate = _today();
 
     if (id != null && id > 0) {
-      final existing = await db.query('tolling_orders',
-          where: 'id = ?', whereArgs: [id], limit: 1);
-      if (existing.isEmpty) throw const FormatException('دفعة النفخ غير موجودة');
+      final existing = await db.query(
+        'tolling_orders',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (existing.isEmpty) {
+        throw const FormatException('دفعة النفخ غير موجودة');
+      }
       final docNo = _str(existing.first['doc_no']);
       await db.transaction((txn) async {
         await txn.update(
@@ -1465,8 +1652,11 @@ class InventoryDb {
           where: 'id = ?',
           whereArgs: [id],
         );
-        await txn.delete('stock_moves',
-            where: "doc_id = ? AND doc_type = 'tolling_in'", whereArgs: [id]);
+        await txn.delete(
+          'stock_moves',
+          where: "doc_id = ? AND doc_type = 'tolling_in'",
+          whereArgs: [id],
+        );
         await txn.insert('stock_moves', {
           'item_id': rawItemId,
           'warehouse_id': warehouseId,
@@ -1487,14 +1677,19 @@ class InventoryDb {
     }
 
     // نفس ترقيم سطح المكتب لدفعات النفخ: TOL-0001
-    var n = Sqflite.firstIntValue(
+    var n =
+        Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM tolling_orders'),
         ) ??
         0;
     var docNo = 'TOL-${(n + 1).toString().padLeft(4, '0')}';
-    while ((await db.query('tolling_orders',
-            columns: ['id'], where: 'doc_no = ?', whereArgs: [docNo], limit: 1))
-        .isNotEmpty) {
+    while ((await db.query(
+      'tolling_orders',
+      columns: ['id'],
+      where: 'doc_no = ?',
+      whereArgs: [docNo],
+      limit: 1,
+    )).isNotEmpty) {
       n += 1;
       docNo = 'TOL-${(n + 1).toString().padLeft(4, '0')}';
     }
@@ -1530,21 +1725,26 @@ class InventoryDb {
 
   Future<void> deleteTolling(int id) async {
     final db = await database;
-    final used = await db.query('documents',
-        columns: ['kind', 'doc_no'],
-        where: 'batch_id = ?',
-        whereArgs: [id],
-        orderBy: 'id');
+    final used = await db.query(
+      'documents',
+      columns: ['kind', 'doc_no'],
+      where: 'batch_id = ?',
+      whereArgs: [id],
+      orderBy: 'id',
+    );
     if (used.isNotEmpty) {
       final names = used.map((row) => _str(row['doc_no'])).join('، ');
       throw FormatException(
-          'هذه الدفعة مستخدمة في ${used.length} مستند ($names) — احذف المستندات أولاً ثم احذف الدفعة.');
+        'هذه الدفعة مستخدمة في ${used.length} مستند ($names) — احذف المستندات أولاً ثم احذف الدفعة.',
+      );
     }
     await db.transaction((txn) async {
-      await txn.delete('stock_moves',
-          where: "doc_type='tolling_in' AND doc_id=?", whereArgs: [id]);
-      await txn.delete('tolling_lines',
-          where: 'order_id = ?', whereArgs: [id]);
+      await txn.delete(
+        'stock_moves',
+        where: "doc_type='tolling_in' AND doc_id=?",
+        whereArgs: [id],
+      );
+      await txn.delete('tolling_lines', where: 'order_id = ?', whereArgs: [id]);
       await txn.delete('tolling_orders', where: 'id = ?', whereArgs: [id]);
     });
   }
@@ -1614,8 +1814,7 @@ class InventoryDb {
       'updated_at': _now(),
     };
     if (id > 0) {
-      await db.update('prod_archive', row,
-          where: 'id = ?', whereArgs: [id]);
+      await db.update('prod_archive', row, where: 'id = ?', whereArgs: [id]);
       return id;
     }
     return db.insert('prod_archive', row);
@@ -1639,8 +1838,12 @@ class InventoryDb {
   Future<SamUser?> authenticate(String username, String password) async {
     final db = await database;
     final clean = username.trim().toLowerCase();
-    final rows = await db.query('users',
-        where: 'username = ?', whereArgs: [clean], limit: 1);
+    final rows = await db.query(
+      'users',
+      where: 'username = ?',
+      whereArgs: [clean],
+      limit: 1,
+    );
     if (rows.isEmpty) {
       throw const FormatException('اسم المستخدم غير موجود');
     }
@@ -1649,27 +1852,43 @@ class InventoryDb {
       throw const FormatException('هذا المستخدم موقوف — راجع المدير');
     }
     if (!SamAuth.verify(
-        password, _str(row['salt']), _str(row['password_hash']))) {
+      password,
+      _str(row['salt']),
+      _str(row['password_hash']),
+    )) {
       throw const FormatException('كلمة المرور غير صحيحة');
     }
-    await db.update('users',
-        {'last_login': _now()}, where: 'id = ?', whereArgs: [row['id']]);
-    final updated = await db.query('users',
-        where: 'id = ?', whereArgs: [row['id']], limit: 1);
+    await db.update(
+      'users',
+      {'last_login': _now()},
+      where: 'id = ?',
+      whereArgs: [row['id']],
+    );
+    final updated = await db.query(
+      'users',
+      where: 'id = ?',
+      whereArgs: [row['id']],
+      limit: 1,
+    );
     return SamUser.fromMap(updated.first);
   }
 
   Future<List<SamUser>> listUsers() async {
     final db = await database;
     final rows = await db.rawQuery(
-        "SELECT * FROM users ORDER BY (role='admin') DESC, username");
+      "SELECT * FROM users ORDER BY (role='admin') DESC, username",
+    );
     return rows.map(SamUser.fromMap).toList();
   }
 
   Future<SamUser?> getUser(int id) async {
     final db = await database;
-    final rows =
-        await db.query('users', where: 'id = ?', whereArgs: [id], limit: 1);
+    final rows = await db.query(
+      'users',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
     return rows.isEmpty ? null : SamUser.fromMap(rows.first);
   }
 
@@ -1686,11 +1905,13 @@ class InventoryDb {
     final db = await database;
     final clean = username.trim().toLowerCase();
     if (clean.isEmpty) throw const FormatException('اسم المستخدم مطلوب');
-    final clashRows = await db.query('users',
-        columns: ['id'],
-        where: 'username = ?',
-        whereArgs: [clean],
-        limit: 1);
+    final clashRows = await db.query(
+      'users',
+      columns: ['id'],
+      where: 'username = ?',
+      whereArgs: [clean],
+      limit: 1,
+    );
     if (clashRows.isNotEmpty && _int(clashRows.first['id']) != id) {
       throw const FormatException('اسم المستخدم مستخدم بالفعل');
     }
@@ -1702,8 +1923,12 @@ class InventoryDb {
         ? {'view': true, 'add': true, 'edit': true, 'delete': true}
         : (perms ?? const <String, bool>{});
     if (id != null && id > 0) {
-      final existing = await db.query('users',
-          where: 'id = ?', whereArgs: [id], limit: 1);
+      final existing = await db.query(
+        'users',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
       if (existing.isEmpty) throw const FormatException('المستخدم غير موجود');
       Map<String, Object?> values = {
         'username': clean,
@@ -1742,9 +1967,12 @@ class InventoryDb {
     final db = await database;
     final user = await getUser(id);
     if (user == null) throw const FormatException('المستخدم غير موجود');
-    final admins = Sqflite.firstIntValue(await db.rawQuery(
-          "SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1",
-        )) ??
+    final admins =
+        Sqflite.firstIntValue(
+          await db.rawQuery(
+            "SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1",
+          ),
+        ) ??
         0;
     if (user.role == 'admin' && admins <= 1) {
       throw const FormatException('لا يمكن حذف آخر مدير نشط في النظام');
@@ -1758,11 +1986,18 @@ class InventoryDb {
     required String newPassword,
   }) async {
     final db = await database;
-    final rows = await db.query('users',
-        where: 'id = ?', whereArgs: [userId], limit: 1);
+    final rows = await db.query(
+      'users',
+      where: 'id = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
     if (rows.isEmpty) throw const FormatException('المستخدم غير موجود');
     if (!SamAuth.verify(
-        oldPassword, _str(rows.first['salt']), _str(rows.first['password_hash']))) {
+      oldPassword,
+      _str(rows.first['salt']),
+      _str(rows.first['password_hash']),
+    )) {
       throw const FormatException('كلمة المرور الحالية غير صحيحة');
     }
     final creds = SamAuth.credentials(newPassword);
@@ -1778,8 +2013,13 @@ class InventoryDb {
 
   Future<String> getSetting(String key, [String fallback = '']) async {
     final db = await database;
-    final rows = await db.query('settings',
-        columns: ['value'], where: 'key = ?', whereArgs: [key], limit: 1);
+    final rows = await db.query(
+      'settings',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
     return rows.isEmpty ? fallback : _str(rows.first['value']);
   }
 
@@ -1794,9 +2034,7 @@ class InventoryDb {
   Future<Map<String, String>> getAllSettings() async {
     final db = await database;
     final rows = await db.query('settings');
-    return {
-      for (final row in rows) _str(row['key']): _str(row['value']),
-    };
+    return {for (final row in rows) _str(row['key']): _str(row['value'])};
   }
 
   Future<List<Map<String, Object?>>> getFiscalYears() async {
@@ -1814,12 +2052,14 @@ class InventoryDb {
 
   /// لقطة الأرصدة الافتتاحية قبل تاريخ بداية معين (مطابق لـ openingSnapshot في سطح المكتب).
   Future<List<Map<String, Object?>>> fiscalOpeningSnapshot(
-      String startDate) async {
+    String startDate,
+  ) async {
     if (!_validDate(startDate)) {
       throw const FormatException('تاريخ بداية غير صالح');
     }
     final db = await database;
-    return db.rawQuery('''
+    return db.rawQuery(
+      '''
       SELECT m.item_id AS itemId, i.code AS itemCode, i.name AS itemName, i.base_unit AS unit,
              m.warehouse_id AS warehouseId, w.name AS warehouseName,
              m.bucket, m.is_customer AS isCustomer,
@@ -1836,14 +2076,20 @@ class InventoryDb {
                CASE WHEN m.is_customer=1 THEN p.name END
       HAVING SUM(m.piece_delta)<>0
       ORDER BY i.name,w.name,m.is_customer DESC,p.name,m.bucket
-    ''', [startDate]);
+    ''',
+      [startDate],
+    );
   }
 
   /// تفاصيل الترحيل المسجل لسنة مالية معينة.
   Future<Map<String, Object?>?> fiscalRolloverInfo(int yearId) async {
     final db = await database;
-    final rows = await db.query('fiscal_rollovers',
-        where: 'year_id = ?', whereArgs: [yearId], limit: 1);
+    final rows = await db.query(
+      'fiscal_rollovers',
+      where: 'year_id = ?',
+      whereArgs: [yearId],
+      limit: 1,
+    );
     if (rows.isEmpty) return null;
     final row = Map<String, Object?>.from(rows.first);
     List<Map<String, Object?>> opening = [];
@@ -1892,12 +2138,17 @@ class InventoryDb {
     );
     if (overlap.isNotEmpty) {
       throw FormatException(
-          'الفترة تتداخل مع السنة المالية «${overlap.first['name']}»');
+        'الفترة تتداخل مع السنة المالية «${overlap.first['name']}»',
+      );
     }
 
     final sourceRows = sourceYearId != null
-        ? await db.query('fiscal_years',
-            where: 'id = ?', whereArgs: [sourceYearId], limit: 1)
+        ? await db.query(
+            'fiscal_years',
+            where: 'id = ?',
+            whereArgs: [sourceYearId],
+            limit: 1,
+          )
         : await db.query('fiscal_years', where: 'is_active = 1', limit: 1);
     final source = sourceRows.isEmpty ? null : sourceRows.first;
 
@@ -1912,13 +2163,13 @@ class InventoryDb {
           .substring(0, 19);
       final file = File(_dbPath!);
       if (await file.exists()) {
-        final target =
-            '${file.parent.path}/sam-before-rollover-$stamp.db';
+        final target = '${file.parent.path}/sam-before-rollover-$stamp.db';
         await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
         final copied = await file.copy(target);
         if (await copied.length() <= 0) {
           throw const FormatException(
-              'تعذر أخذ نسخة احتياطية صالحة قبل الترحيل — لم يُنفذ أي تغيير');
+            'تعذر أخذ نسخة احتياطية صالحة قبل الترحيل — لم يُنفذ أي تغيير',
+          );
         }
         backupPath = copied.path;
       }
@@ -1943,9 +2194,15 @@ class InventoryDb {
         'is_active': 0,
         'updated_at': _now(),
       });
-      await txn.update('fiscal_years', {'is_active': 0}, where: 'is_active = 1');
-      await txn.update('fiscal_years', {'is_active': 1},
-          where: 'id = ?', whereArgs: [id]);
+      await txn.update('fiscal_years', {
+        'is_active': 0,
+      }, where: 'is_active = 1');
+      await txn.update(
+        'fiscal_years',
+        {'is_active': 1},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
       await txn.insert('fiscal_rollovers', {
         'year_id': id,
         'source_year_id': source == null ? null : _int(source['id']),
@@ -1956,11 +2213,10 @@ class InventoryDb {
         'total_pieces': totalPieces,
         'opening_json': jsonEncode(opening),
       });
-      await txn.insert(
-        'settings',
-        {'key': 'fiscal.view_year_id', 'value': '$id'},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await txn.insert('settings', {
+        'key': 'fiscal.view_year_id',
+        'value': '$id',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       return id;
     });
 
@@ -2006,8 +2262,7 @@ class InventoryDb {
       await db.update('fiscal_years', {'is_active': 0});
     }
     if (id != null && id > 0) {
-      await db.update('fiscal_years', values,
-          where: 'id = ?', whereArgs: [id]);
+      await db.update('fiscal_years', values, where: 'id = ?', whereArgs: [id]);
       return id;
     }
     return db.insert('fiscal_years', values);
@@ -2016,8 +2271,12 @@ class InventoryDb {
   Future<void> activateFiscalYear(int id) async {
     final db = await database;
     await db.update('fiscal_years', {'is_active': 0});
-    await db.update('fiscal_years', {'is_active': 1},
-        where: 'id = ?', whereArgs: [id]);
+    await db.update(
+      'fiscal_years',
+      {'is_active': 1},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<List<Map<String, Object?>>> getPrintTemplates() async {
@@ -2036,8 +2295,12 @@ class InventoryDb {
   }) async {
     final db = await database;
     if (name.trim().isEmpty) throw const FormatException('اسم القالب مطلوب');
-    if (title.trim().isEmpty) throw const FormatException('عنوان النموذج مطلوب');
-    if (columns.isEmpty) throw const FormatException('أضف عموداً واحداً على الأقل');
+    if (title.trim().isEmpty) {
+      throw const FormatException('عنوان النموذج مطلوب');
+    }
+    if (columns.isEmpty) {
+      throw const FormatException('أضف عموداً واحداً على الأقل');
+    }
     final values = {
       'name': name.trim(),
       'title': title.trim(),
@@ -2048,8 +2311,12 @@ class InventoryDb {
       'updated_at': _now(),
     };
     if (id != null && id > 0) {
-      await db.update('print_templates', values,
-          where: 'id = ?', whereArgs: [id]);
+      await db.update(
+        'print_templates',
+        values,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
       return id;
     }
     return db.insert('print_templates', values);
@@ -2067,11 +2334,14 @@ class InventoryDb {
     Future<int> count(String sql) async =>
         Sqflite.firstIntValue(await db.rawQuery(sql)) ?? 0;
     final good = await db.rawQuery(
-        "SELECT COALESCE(SUM(piece_delta),0) AS n FROM stock_moves WHERE bucket='good' AND is_customer=0");
+      "SELECT COALESCE(SUM(piece_delta),0) AS n FROM stock_moves WHERE bucket='good' AND is_customer=0",
+    );
     final defect = await db.rawQuery(
-        "SELECT COALESCE(SUM(piece_delta),0) AS n FROM stock_moves WHERE bucket='defect' AND is_customer=0");
+      "SELECT COALESCE(SUM(piece_delta),0) AS n FROM stock_moves WHERE bucket='defect' AND is_customer=0",
+    );
     final customer = await db.rawQuery(
-        "SELECT COALESCE(SUM(piece_delta),0) AS n FROM stock_moves WHERE is_customer=1");
+      "SELECT COALESCE(SUM(piece_delta),0) AS n FROM stock_moves WHERE is_customer=1",
+    );
     final low = await db.rawQuery('''
       SELECT i.id, i.code, i.name, i.base_unit, i.min_good_alert,
              COALESCE(SUM(CASE WHEN m.bucket='good' THEN m.piece_delta ELSE 0 END),0) AS balance
@@ -2185,9 +2455,21 @@ class InventoryDb {
     }
     return ReportResult(
       title: 'أرصدة الأصناف',
-      columns: const ['الكود', 'الصنف', 'المخزن', 'الوحدة', 'سليم', 'تالف', 'الإجمالي'],
+      columns: const [
+        'الكود',
+        'الصنف',
+        'المخزن',
+        'الوحدة',
+        'سليم',
+        'تالف',
+        'الإجمالي',
+      ],
       rows: out,
-      totals: {'السليم': '$good', 'التالف': '$defect', 'الإجمالي': '${good + defect}'},
+      totals: {
+        'السليم': '$good',
+        'التالف': '$defect',
+        'الإجمالي': '${good + defect}',
+      },
     );
   }
 
@@ -2239,8 +2521,14 @@ class InventoryDb {
     return ReportResult(
       title: 'متبقي المخزون الكلي',
       columns: const [
-        'الكود', 'الصنف', 'الوحدة', 'سليم المصنع', 'تالف المصنع',
-        'سليم العميل', 'تالف العميل', 'الإجمالي'
+        'الكود',
+        'الصنف',
+        'الوحدة',
+        'سليم المصنع',
+        'تالف المصنع',
+        'سليم العميل',
+        'تالف العميل',
+        'الإجمالي',
       ],
       rows: out,
       totals: {
@@ -2270,9 +2558,14 @@ class InventoryDb {
       ORDER BY m.move_date, m.id LIMIT 5000
       ''',
       [
-        f.from, f.from, f.to, f.to,
-        f.warehouseId, f.warehouseId,
-        f.itemId, f.itemId,
+        f.from,
+        f.from,
+        f.to,
+        f.to,
+        f.warehouseId,
+        f.warehouseId,
+        f.itemId,
+        f.itemId,
       ],
     );
     var inQty = 0;
@@ -2300,10 +2593,22 @@ class InventoryDb {
     return ReportResult(
       title: 'حركة المخزون',
       columns: const [
-        'التاريخ', 'المستند', 'النوع', 'الصنف', 'المخزن', 'الحالة', 'داخل', 'خارج', 'ملاحظة'
+        'التاريخ',
+        'المستند',
+        'النوع',
+        'الصنف',
+        'المخزن',
+        'الحالة',
+        'داخل',
+        'خارج',
+        'ملاحظة',
       ],
       rows: out,
-      totals: {'الداخل': '$inQty', 'الخارج': '$outQty', 'الصافي': '${inQty - outQty}'},
+      totals: {
+        'الداخل': '$inQty',
+        'الخارج': '$outQty',
+        'الصافي': '${inQty - outQty}',
+      },
       landscape: true,
     );
   }
@@ -2351,7 +2656,15 @@ class InventoryDb {
     }
     return ReportResult(
       title: 'كشف حساب صنف',
-      columns: const ['التاريخ', 'المستند', 'المخزن', 'الحالة', 'داخل', 'خارج', 'الرصيد'],
+      columns: const [
+        'التاريخ',
+        'المستند',
+        'المخزن',
+        'الحالة',
+        'داخل',
+        'خارج',
+        'الرصيد',
+      ],
       rows: out,
       totals: {'الرصيد النهائي': '$balance'},
     );
@@ -2386,19 +2699,26 @@ class InventoryDb {
       title: 'حركة المخازن',
       columns: const ['الكود', 'المخزن', 'الداخل', 'الخارج', 'الصافي'],
       rows: out,
-      totals: {'الداخل': '$incoming', 'الخارج': '$outgoing', 'الصافي': '${incoming - outgoing}'},
+      totals: {
+        'الداخل': '$incoming',
+        'الخارج': '$outgoing',
+        'الصافي': '${incoming - outgoing}',
+      },
     );
   }
 
   Future<ReportResult> reportShortage(ReportFilters f) async {
     final db = await database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT i.code, i.name, i.base_unit, i.min_good_alert,
              COALESCE(SUM(CASE WHEN m.bucket='good' THEN m.piece_delta ELSE 0 END),0) AS balance
       FROM items i LEFT JOIN stock_moves m ON m.item_id=i.id AND m.is_customer=0
       WHERE (? IS NULL OR m.warehouse_id=? OR m.id IS NULL)
       GROUP BY i.id ORDER BY balance
-    ''', [f.warehouseId, f.warehouseId]);
+    ''',
+      [f.warehouseId, f.warehouseId],
+    );
     final out = <List<String>>[];
     for (final row in rows) {
       final balance = _int(row['balance']);
@@ -2415,7 +2735,14 @@ class InventoryDb {
     }
     return ReportResult(
       title: 'الأصناف الناقصة',
-      columns: const ['الكود', 'الصنف', 'الوحدة', 'المتبقي', 'حد التنبيه', 'الحالة'],
+      columns: const [
+        'الكود',
+        'الصنف',
+        'الوحدة',
+        'المتبقي',
+        'حد التنبيه',
+        'الحالة',
+      ],
       rows: out,
       note: 'الأصناف التي نفدت أو وصلت إلى حد التنبيه.',
     );
@@ -2458,7 +2785,15 @@ class InventoryDb {
     }
     return ReportResult(
       title: 'التالف والهدر',
-      columns: const ['التاريخ', 'المستند', 'الصنف', 'المخزن', 'داخل', 'خارج', 'ملاحظة'],
+      columns: const [
+        'التاريخ',
+        'المستند',
+        'الصنف',
+        'المخزن',
+        'داخل',
+        'خارج',
+        'ملاحظة',
+      ],
       rows: out,
       totals: {'داخل التالف': '$added', 'خارج التالف': '$removed'},
     );
@@ -2506,13 +2841,18 @@ class InventoryDb {
       title: 'حساب الأطراف',
       columns: const ['الطرف', 'النوع', 'المستندات', 'القطع', 'القيمة'],
       rows: out,
-      totals: {'المستندات': '$docs', 'القطع': '$pieces', 'القيمة': formatMoney(value)},
+      totals: {
+        'المستندات': '$docs',
+        'القطع': '$pieces',
+        'القيمة': formatMoney(value),
+      },
     );
   }
 
   Future<ReportResult> reportDocuments(ReportFilters f) async {
     final db = await database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT d.*, p.name AS partyName, w.name AS wh,
              (SELECT COUNT(*) FROM doc_lines l WHERE l.document_id=d.id) AS lines,
              (SELECT COALESCE(SUM(l.pieces),0) FROM doc_lines l WHERE l.document_id=d.id) AS pieces
@@ -2523,9 +2863,9 @@ class InventoryDb {
         AND (?='' OR d.doc_date>=?) AND (?='' OR d.doc_date<=?)
         AND (? IS NULL OR d.party_id=?)
       ORDER BY COALESCE(NULLIF(TRIM(d.external_no),''), d.doc_no), d.id
-    ''', [
-      f.kind, f.kind, f.from, f.from, f.to, f.to, f.partyId, f.partyId,
-    ]);
+    ''',
+      [f.kind, f.kind, f.from, f.from, f.to, f.to, f.partyId, f.partyId],
+    );
     var pieces = 0;
     var value = 0.0;
     final out = <List<String>>[];
@@ -2535,7 +2875,9 @@ class InventoryDb {
       pieces += p;
       value += v;
       out.add([
-        _str(row['external_no']).isEmpty ? _str(row['doc_no']) : _str(row['external_no']),
+        _str(row['external_no']).isEmpty
+            ? _str(row['doc_no'])
+            : _str(row['external_no']),
         _str(row['doc_no']),
         _str(row['doc_date']),
         samDocKindLabel(_str(row['kind'])),
@@ -2549,7 +2891,15 @@ class InventoryDb {
     return ReportResult(
       title: 'تقرير المستندات',
       columns: const [
-        'الرقم الخارجي', 'رقم النظام', 'التاريخ', 'النوع', 'الطرف', 'المخزن', 'الأسطر', 'القطع', 'القيمة'
+        'الرقم الخارجي',
+        'رقم النظام',
+        'التاريخ',
+        'النوع',
+        'الطرف',
+        'المخزن',
+        'الأسطر',
+        'القطع',
+        'القيمة',
       ],
       rows: out,
       totals: {'القطع': '$pieces', 'القيمة': formatMoney(value)},
@@ -2560,7 +2910,8 @@ class InventoryDb {
   Future<ReportResult> reportTodaySales(ReportFilters f) async {
     final db = await database;
     final date = f.from.isNotEmpty ? f.from : _today();
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT d.doc_no, d.external_no, d.doc_date, p.name AS partyName,
              i.code AS itemCode, i.name AS itemName, i.base_unit,
              l.pieces, l.cartons, l.bags, l.bucket
@@ -2570,7 +2921,9 @@ class InventoryDb {
       LEFT JOIN parties p ON p.id=d.party_id
       WHERE d.kind='sale' AND d.doc_date=?
       ORDER BY d.id, l.id
-    ''', [date]);
+    ''',
+      [date],
+    );
     var pieces = 0;
     final out = <List<String>>[];
     for (final row in rows) {
@@ -2588,7 +2941,15 @@ class InventoryDb {
     }
     return ReportResult(
       title: 'مبيعات اليوم',
-      columns: const ['رقم النظام', 'الرقم الخارجي', 'العميل', 'الصنف', 'الوحدة', 'الحالة', 'القطع'],
+      columns: const [
+        'رقم النظام',
+        'الرقم الخارجي',
+        'العميل',
+        'الصنف',
+        'الوحدة',
+        'الحالة',
+        'القطع',
+      ],
       rows: out,
       totals: {'إجمالي القطع': '$pieces'},
       note: 'تاريخ التقرير: $date',
@@ -2597,7 +2958,8 @@ class InventoryDb {
 
   Future<ReportResult> reportProductionReceipts(ReportFilters f) async {
     final db = await database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT d.doc_no, d.doc_date, p.name AS partyName,
              i.name AS itemName, i.base_unit, l.pieces, l.bucket, l.bags
       FROM documents d
@@ -2607,7 +2969,9 @@ class InventoryDb {
       WHERE d.kind='prod_receipt'
         AND (?='' OR d.doc_date>=?) AND (?='' OR d.doc_date<=?)
       ORDER BY d.doc_date, d.id, l.id
-    ''', [f.from, f.from, f.to, f.to]);
+    ''',
+      [f.from, f.from, f.to, f.to],
+    );
     var good = 0;
     var defect = 0;
     final out = <List<String>>[];
@@ -2631,15 +2995,29 @@ class InventoryDb {
     }
     return ReportResult(
       title: 'استلام الإنتاج',
-      columns: const ['المستند', 'التاريخ', 'العميل', 'الصنف', 'الوحدة', 'الحالة', 'القطع', 'الأكياس'],
+      columns: const [
+        'المستند',
+        'التاريخ',
+        'العميل',
+        'الصنف',
+        'الوحدة',
+        'الحالة',
+        'القطع',
+        'الأكياس',
+      ],
       rows: out,
-      totals: {'السليم': '$good', 'التالف': '$defect', 'الإجمالي': '${good + defect}'},
+      totals: {
+        'السليم': '$good',
+        'التالف': '$defect',
+        'الإجمالي': '${good + defect}',
+      },
     );
   }
 
   Future<ReportResult> reportCategory(ReportFilters f) async {
     final db = await database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT COALESCE(NULLIF(TRIM(i.category),''),'بدون تصنيف') AS category,
              i.base_unit,
              SUM(CASE WHEN m.piece_delta>0 THEN m.piece_delta ELSE 0 END) AS incoming,
@@ -2648,7 +3026,9 @@ class InventoryDb {
         AND m.is_customer=0
         AND (?='' OR m.move_date>=?) AND (?='' OR m.move_date<=?)
       GROUP BY category, i.base_unit ORDER BY category
-    ''', [f.from, f.from, f.to, f.to]);
+    ''',
+      [f.from, f.from, f.to, f.to],
+    );
     var incoming = 0;
     var outgoing = 0;
     final out = <List<String>>[];
@@ -2657,19 +3037,30 @@ class InventoryDb {
       final o = _int(row['outgoing']);
       incoming += i;
       outgoing += o;
-      out.add([_str(row['category']), _str(row['base_unit']), '$i', '$o', '${i - o}']);
+      out.add([
+        _str(row['category']),
+        _str(row['base_unit']),
+        '$i',
+        '$o',
+        '${i - o}',
+      ]);
     }
     return ReportResult(
       title: 'تقرير الفئات',
       columns: const ['الفئة', 'الوحدة', 'الوارد', 'الصادر', 'الصافي'],
       rows: out,
-      totals: {'الوارد': '$incoming', 'الصادر': '$outgoing', 'الصافي': '${incoming - outgoing}'},
+      totals: {
+        'الوارد': '$incoming',
+        'الصادر': '$outgoing',
+        'الصافي': '${incoming - outgoing}',
+      },
     );
   }
 
   Future<ReportResult> reportProductionGap(ReportFilters f) async {
     final db = await database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT d.doc_no, d.doc_date, i.name AS itemName, i.base_unit,
              SUM(CASE WHEN l.bucket='good' THEN l.pieces ELSE 0 END) AS good,
              SUM(CASE WHEN l.bucket='defect' THEN l.pieces ELSE 0 END) AS defect
@@ -2679,7 +3070,9 @@ class InventoryDb {
         AND (?='' OR d.doc_date>=?) AND (?='' OR d.doc_date<=?)
       GROUP BY d.id, i.id HAVING defect > 0
       ORDER BY d.doc_date, d.id
-    ''', [f.from, f.from, f.to, f.to]);
+    ''',
+      [f.from, f.from, f.to, f.to],
+    );
     var good = 0;
     var defect = 0;
     final out = <List<String>>[];
@@ -2700,9 +3093,21 @@ class InventoryDb {
     }
     return ReportResult(
       title: 'عجز وتالف الإنتاج',
-      columns: const ['المستند', 'التاريخ', 'الصنف', 'الوحدة', 'سليم', 'تالف', 'الإجمالي'],
+      columns: const [
+        'المستند',
+        'التاريخ',
+        'الصنف',
+        'الوحدة',
+        'سليم',
+        'تالف',
+        'الإجمالي',
+      ],
       rows: out,
-      totals: {'السليم': '$good', 'التالف': '$defect', 'الإجمالي': '${good + defect}'},
+      totals: {
+        'السليم': '$good',
+        'التالف': '$defect',
+        'الإجمالي': '${good + defect}',
+      },
       note: 'تقرير توثيقي لسطور التالف في سندات استلام الإنتاج.',
     );
   }
@@ -2753,7 +3158,16 @@ class InventoryDb {
     return ReportResult(
       title: 'متابعة خام العميل',
       columns: const [
-        'الدفعة', 'التاريخ', 'العميل', 'الخامة', 'الوحدة', 'المستلم', 'المصروف', 'المتبقي', 'المنتج', 'المسلَّم'
+        'الدفعة',
+        'التاريخ',
+        'العميل',
+        'الخامة',
+        'الوحدة',
+        'المستلم',
+        'المصروف',
+        'المتبقي',
+        'المنتج',
+        'المسلَّم',
       ],
       rows: out,
       totals: {'المستلم': '$piecesIn', 'المتبقي': '$remaining'},
@@ -2762,9 +3176,12 @@ class InventoryDb {
   }
 
   Future<ReportResult> reportPartyStatement(
-      ReportFilters f, String type) async {
+    ReportFilters f,
+    String type,
+  ) async {
     final db = await database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT d.id, d.kind, d.doc_no, d.external_no, d.doc_date, d.invoice_value,
              d.notes, p.name AS partyName
       FROM documents d JOIN parties p ON p.id=d.party_id
@@ -2772,9 +3189,9 @@ class InventoryDb {
         AND (? IS NULL OR p.id=?)
         AND (?='' OR d.doc_date>=?) AND (?='' OR d.doc_date<=?)
       ORDER BY d.doc_date, d.id
-    ''', [
-      type, f.partyId, f.partyId, f.from, f.from, f.to, f.to,
-    ]);
+    ''',
+      [type, f.partyId, f.partyId, f.from, f.from, f.to, f.to],
+    );
     var balance = 0.0;
     final out = <List<String>>[];
     for (final row in rows) {
@@ -2795,7 +3212,13 @@ class InventoryDb {
     return ReportResult(
       title: type == 'supplier' ? 'كشف حساب الموردين' : 'كشف حساب العملاء',
       columns: const [
-        'التاريخ', 'رقم النظام', 'الرقم الخارجي', 'النوع', 'الطرف', 'القيمة', 'الرصيد'
+        'التاريخ',
+        'رقم النظام',
+        'الرقم الخارجي',
+        'النوع',
+        'الطرف',
+        'القيمة',
+        'الرصيد',
       ],
       rows: out,
       totals: {'الرصيد': formatMoney(balance)},
@@ -2804,7 +3227,8 @@ class InventoryDb {
 
   Future<ReportResult> reportItemReport(ReportFilters f) async {
     final db = await database;
-    final openingRows = await db.rawQuery('''
+    final openingRows = await db.rawQuery(
+      '''
       SELECT i.code, i.name, i.base_unit, w.name AS wh,
              COALESCE(SUM(CASE WHEN m.move_date < ? THEN m.piece_delta ELSE 0 END),0) AS opening
       FROM stock_moves m JOIN items i ON i.id=m.item_id
@@ -2812,8 +3236,11 @@ class InventoryDb {
       WHERE m.is_customer=0
         AND (? IS NULL OR m.item_id=?) AND (? IS NULL OR m.warehouse_id=?)
       GROUP BY i.id, w.id ORDER BY i.name, w.name
-    ''', [f.from, f.itemId, f.itemId, f.warehouseId, f.warehouseId]);
-    final periodRows = await db.rawQuery('''
+    ''',
+      [f.from, f.itemId, f.itemId, f.warehouseId, f.warehouseId],
+    );
+    final periodRows = await db.rawQuery(
+      '''
       SELECT i.code, i.name, i.base_unit, w.name AS wh,
              SUM(CASE WHEN m.piece_delta>0 THEN m.piece_delta ELSE 0 END) AS incoming,
              SUM(CASE WHEN m.piece_delta<0 THEN -m.piece_delta ELSE 0 END) AS outgoing
@@ -2823,9 +3250,18 @@ class InventoryDb {
         AND (?='' OR m.move_date>=?) AND (?='' OR m.move_date<=?)
         AND (? IS NULL OR m.item_id=?) AND (? IS NULL OR m.warehouse_id=?)
       GROUP BY i.id, w.id ORDER BY i.name, w.name
-    ''', [
-      f.from, f.from, f.to, f.to, f.itemId, f.itemId, f.warehouseId, f.warehouseId,
-    ]);
+    ''',
+      [
+        f.from,
+        f.from,
+        f.to,
+        f.to,
+        f.itemId,
+        f.itemId,
+        f.warehouseId,
+        f.warehouseId,
+      ],
+    );
     String keyOf(Map<String, Object?> row) =>
         '${_str(row['code'])}|${_str(row['name'])}|${_str(row['wh'])}';
     final map = <String, List<String>>{};
@@ -2876,7 +3312,16 @@ class InventoryDb {
     }
     return ReportResult(
       title: 'تقرير الصنف',
-      columns: const ['الكود', 'الصنف', 'المخزن', 'الوحدة', 'افتتاحي', 'وارد', 'صادر', 'المتبقي'],
+      columns: const [
+        'الكود',
+        'الصنف',
+        'المخزن',
+        'الوحدة',
+        'افتتاحي',
+        'وارد',
+        'صادر',
+        'المتبقي',
+      ],
       rows: out,
       totals: {
         'افتتاحي': '$openingTotal',
@@ -2907,9 +3352,8 @@ class InventoryDb {
     try {
       check = await openDatabase(tempPath, readOnly: true);
       final tables = (await check.rawQuery(
-              "SELECT name FROM sqlite_master WHERE type='table'"))
-          .map((row) => _str(row['name']))
-          .toSet();
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      )).map((row) => _str(row['name'])).toSet();
       if (!tables.contains('stock_moves') ||
           !tables.contains('items') ||
           !tables.contains('warehouses') ||

@@ -33,10 +33,12 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   Future<void> _showForm([Map<String, Object?>? existing]) async {
     final name = TextEditingController(text: '${existing?['name'] ?? ''}');
     final title = TextEditingController(text: '${existing?['title'] ?? ''}');
-    final subtitle =
-        TextEditingController(text: '${existing?['subtitle'] ?? ''}');
-    final rowCount =
-        TextEditingController(text: '${existing?['row_count'] ?? 8}');
+    final subtitle = TextEditingController(
+      text: '${existing?['subtitle'] ?? ''}',
+    );
+    final rowCount = TextEditingController(
+      text: '${existing?['row_count'] ?? 8}',
+    );
     final columns = TextEditingController(
       text: existing == null
           ? 'م, البيان, الوحدة, الكمية, ملاحظات'
@@ -48,8 +50,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title:
-              Text(existing == null ? 'قالب طباعة جديد' : 'تعديل القالب'),
+          title: Text(existing == null ? 'قالب طباعة جديد' : 'تعديل القالب'),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -73,9 +74,8 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                       labelText: 'عنوان النموذج *',
                       border: OutlineInputBorder(),
                     ),
-                    validator: (v) => v == null || v.trim().isEmpty
-                        ? 'العنوان مطلوب'
-                        : null,
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'العنوان مطلوب' : null,
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
@@ -115,8 +115,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                           contentPadding: EdgeInsets.zero,
                           title: const Text('عرضي'),
                           value: landscape,
-                          onChanged: (v) =>
-                              setDialogState(() => landscape = v),
+                          onChanged: (v) => setDialogState(() => landscape = v),
                         ),
                       ),
                     ],
@@ -127,8 +126,9 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -159,8 +159,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -182,17 +181,20 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
         content: Text('سيُحذف القالب «${template['name']}».'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
     if (confirmed != true) return;
-    await InventoryDb.instance
-        .deletePrintTemplate((template['id'] as num).toInt());
+    await InventoryDb.instance.deletePrintTemplate(
+      (template['id'] as num).toInt(),
+    );
     _reload();
   }
 
@@ -220,23 +222,27 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                   const Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                        'لا توجد قوالب. أضف قالباً وحدد أعمدته وعدد صفوفه.',
-                        textAlign: TextAlign.center),
+                      'لا توجد قوالب. أضف قالباً وحدد أعمدته وعدد صفوفه.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 for (final template in _templates)
                   Card(
                     child: ListTile(
                       leading: const CircleAvatar(
-                          child: Icon(Icons.table_chart_outlined)),
+                        child: Icon(Icons.table_chart_outlined),
+                      ),
                       title: Text('${template['title']}'),
-                      subtitle: Text([
-                        '${template['name']}',
-                        '${_columnsOf(template).length} أعمدة',
-                        '${template['row_count']} صفوف',
-                        ((template['landscape'] as num?)?.toInt() ?? 0) == 1
-                            ? 'عرضي'
-                            : 'طولي',
-                      ].join(' • ')),
+                      subtitle: Text(
+                        [
+                          '${template['name']}',
+                          '${_columnsOf(template).length} أعمدة',
+                          '${template['row_count']} صفوف',
+                          ((template['landscape'] as num?)?.toInt() ?? 0) == 1
+                              ? 'عرضي'
+                              : 'طولي',
+                        ].join(' • '),
+                      ),
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) {
                           if (value == 'print') {
@@ -248,12 +254,9 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                           }
                         },
                         itemBuilder: (context) => const [
-                          PopupMenuItem(
-                              value: 'print', child: Text('طباعة')),
-                          PopupMenuItem(
-                              value: 'edit', child: Text('تعديل')),
-                          PopupMenuItem(
-                              value: 'delete', child: Text('حذف')),
+                          PopupMenuItem(value: 'print', child: Text('طباعة')),
+                          PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                          PopupMenuItem(value: 'delete', child: Text('حذف')),
                         ],
                       ),
                       onTap: () => PrintService.printTemplate(template),

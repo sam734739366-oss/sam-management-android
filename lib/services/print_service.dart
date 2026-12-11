@@ -19,8 +19,7 @@ abstract final class PrintService {
 
   static Future<void> _loadFonts() async {
     if (_regular != null && _bold != null) return;
-    final regular =
-        await rootBundle.load('assets/fonts/Amiri-Regular.ttf');
+    final regular = await rootBundle.load('assets/fonts/Amiri-Regular.ttf');
     final bold = await rootBundle.load('assets/fonts/Amiri-Bold.ttf');
     _regular = pw.Font.ttf(regular);
     _bold = pw.Font.ttf(bold);
@@ -37,17 +36,12 @@ abstract final class PrintService {
     }
   }
 
-  static pw.TextStyle get _normal =>
-      pw.TextStyle(font: _regular, fontSize: 10);
+  static pw.TextStyle get _normal => pw.TextStyle(font: _regular, fontSize: 10);
 
-  static pw.TextStyle get _small =>
-      pw.TextStyle(font: _regular, fontSize: 7.5);
+  static pw.TextStyle get _small => pw.TextStyle(font: _regular, fontSize: 7.5);
 
-  static pw.TextStyle get _titleStyle => pw.TextStyle(
-        font: _bold,
-        fontSize: 18,
-        fontWeight: pw.FontWeight.bold,
-      );
+  static pw.TextStyle get _titleStyle =>
+      pw.TextStyle(font: _bold, fontSize: 18, fontWeight: pw.FontWeight.bold);
 
   static Future<String> _companyName() async {
     final name = await InventoryDb.instance.getSetting('company_name');
@@ -90,44 +84,59 @@ abstract final class PrintService {
           ? '${doc['warehouseName'] ?? ''}'
           : '${groupLines.first['warehouseName'] ?? doc['warehouseName'] ?? ''}';
       final total = groupLines.fold<int>(
-          0, (sum, line) => sum + ((line['pieces'] as num?)?.toInt() ?? 0));
+        0,
+        (sum, line) => sum + ((line['pieces'] as num?)?.toInt() ?? 0),
+      );
       pdf.addPage(
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(28),
           textDirection: pw.TextDirection.rtl,
-          header: (context) => _header(company,
-              permit ? 'تصريح حركة مخزنية' : '${doc['kindAr'] ?? 'مستند'}'),
+          header: (context) => _header(
+            company,
+            permit ? 'تصريح حركة مخزنية' : '${doc['kindAr'] ?? 'مستند'}',
+          ),
           footer: (context) => _footer(context),
           build: (context) => [
             pw.SizedBox(height: 6),
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text(ar('رقم المستند: ${doc['doc_no'] ?? ''}'),
-                    style: _normal),
-                pw.Text(ar('التاريخ: ${doc['doc_date'] ?? ''}'),
-                    style: _normal),
+                pw.Text(
+                  ar('رقم المستند: ${doc['doc_no'] ?? ''}'),
+                  style: _normal,
+                ),
+                pw.Text(
+                  ar('التاريخ: ${doc['doc_date'] ?? ''}'),
+                  style: _normal,
+                ),
               ],
             ),
             if ('${doc['external_no'] ?? ''}'.trim().isNotEmpty)
-              pw.Text(ar('الرقم الخارجي: ${doc['external_no']}'),
-                  style: _normal),
+              pw.Text(
+                ar('الرقم الخارجي: ${doc['external_no']}'),
+                style: _normal,
+              ),
             if ('${doc['partyName'] ?? ''}'.trim().isNotEmpty)
               pw.Text(ar('الطرف: ${doc['partyName']}'), style: _normal),
             pw.Text(ar('المخزن: $warehouseName'), style: _normal),
             if ('${doc['destWarehouseName'] ?? ''}'.trim().isNotEmpty)
-              pw.Text(ar('إلى مخزن: ${doc['destWarehouseName']}'),
-                  style: _normal),
+              pw.Text(
+                ar('إلى مخزن: ${doc['destWarehouseName']}'),
+                style: _normal,
+              ),
             if ('${doc['batchNo'] ?? ''}'.trim().isNotEmpty)
               pw.Text(ar('دفعة العميل: ${doc['batchNo']}'), style: _normal),
             if ('${doc['invoice_value'] ?? ''}'.trim().isNotEmpty)
               pw.Text(
-                  ar('قيمة الفاتورة: ${doc['invoice_value']} $currency'),
-                  style: _normal),
+                ar('قيمة الفاتورة: ${doc['invoice_value']} $currency'),
+                style: _normal,
+              ),
             if ('${doc['blowing_fee'] ?? ''}'.trim().isNotEmpty)
-              pw.Text(ar('أجرة النفخ: ${doc['blowing_fee']} $currency'),
-                  style: _normal),
+              pw.Text(
+                ar('أجرة النفخ: ${doc['blowing_fee']} $currency'),
+                style: _normal,
+              ),
             pw.SizedBox(height: 10),
             pw.TableHelper.fromTextArray(
               headers: [
@@ -146,9 +155,11 @@ abstract final class PrintService {
                     '${i + 1}',
                     ar('${groupLines[i]['itemName'] ?? ''}'),
                     ar('${groupLines[i]['baseUnit'] ?? ''}'.toString()),
-                    ar((groupLines[i]['bucket'] ?? 'good') == 'defect'
-                        ? 'تالف'
-                        : 'سليم'),
+                    ar(
+                      (groupLines[i]['bucket'] ?? 'good') == 'defect'
+                          ? 'تالف'
+                          : 'سليم',
+                    ),
                     '${groupLines[i]['pieces'] ?? 0}',
                     '${groupLines[i]['cartons'] ?? 0}',
                     '${groupLines[i]['bags'] ?? 0}',
@@ -156,10 +167,14 @@ abstract final class PrintService {
                   ],
               ],
               headerStyle: pw.TextStyle(
-                  font: _bold, fontSize: 9, fontWeight: pw.FontWeight.bold),
+                font: _bold,
+                fontSize: 9,
+                fontWeight: pw.FontWeight.bold,
+              ),
               cellStyle: _small,
-              headerDecoration:
-                  const pw.BoxDecoration(color: PdfColors.grey300),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.grey300,
+              ),
               border: pw.TableBorder.all(width: .4),
               cellAlignment: pw.Alignment.centerRight,
               headerAlignment: pw.Alignment.center,
@@ -182,8 +197,7 @@ abstract final class PrintService {
             if ('${doc['notes'] ?? ''}'.trim().isNotEmpty)
               pw.Padding(
                 padding: const pw.EdgeInsets.only(top: 6),
-                child: pw.Text(ar('ملاحظات: ${doc['notes']}'),
-                    style: _normal),
+                child: pw.Text(ar('ملاحظات: ${doc['notes']}'), style: _normal),
               ),
             pw.SizedBox(height: 28),
             pw.Row(
@@ -226,10 +240,11 @@ abstract final class PrintService {
     return pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
-        pw.Text(ar('صفحة ${context.pageNumber} من ${context.pagesCount}'),
-            style: _small),
-        pw.Text(ar('طُبع من نظام إدارة المخازن SAM'),
-            style: _small),
+        pw.Text(
+          ar('صفحة ${context.pageNumber} من ${context.pagesCount}'),
+          style: _small,
+        ),
+        pw.Text(ar('طُبع من نظام إدارة المخازن SAM'), style: _small),
       ],
     );
   }
@@ -258,14 +273,15 @@ abstract final class PrintService {
           pw.TableHelper.fromTextArray(
             headers: report.columns.map(ar).toList(),
             data: [
-              for (final row in report.rows)
-                [for (final cell in row) ar(cell)],
+              for (final row in report.rows) [for (final cell in row) ar(cell)],
             ],
             headerStyle: pw.TextStyle(
-                font: _bold, fontSize: font + 1, fontWeight: pw.FontWeight.bold),
+              font: _bold,
+              fontSize: font + 1,
+              fontWeight: pw.FontWeight.bold,
+            ),
             cellStyle: cellStyle,
-            headerDecoration:
-                const pw.BoxDecoration(color: PdfColors.grey300),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
             border: pw.TableBorder.all(width: .3),
             cellAlignment: pw.Alignment.centerRight,
             headerAlignment: pw.Alignment.center,
@@ -277,11 +293,14 @@ abstract final class PrintService {
               runSpacing: 4,
               children: [
                 for (final entry in report.totals.entries)
-                  pw.Text(ar('${entry.key}: ${entry.value}'),
-                      style: pw.TextStyle(
-                          font: _bold,
-                          fontSize: 10,
-                          fontWeight: pw.FontWeight.bold)),
+                  pw.Text(
+                    ar('${entry.key}: ${entry.value}'),
+                    style: pw.TextStyle(
+                      font: _bold,
+                      fontSize: 10,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
               ],
             ),
           ],
@@ -318,7 +337,9 @@ abstract final class PrintService {
         margin: const pw.EdgeInsets.all(28),
         textDirection: pw.TextDirection.rtl,
         header: (context) => _header(
-            company, '${template['title'] ?? template['name'] ?? 'نموذج طباعة'}'),
+          company,
+          '${template['title'] ?? template['name'] ?? 'نموذج طباعة'}',
+        ),
         footer: (context) => _footer(context),
         build: (context) => [
           if ('${template['subtitle'] ?? ''}'.trim().isNotEmpty)
@@ -329,20 +350,21 @@ abstract final class PrintService {
           pw.TableHelper.fromTextArray(
             headers: columns.map(ar).toList(),
             data: [
-              for (var i = 0; i < rowCount; i++)
-                [for (final _ in columns) ''],
+              for (var i = 0; i < rowCount; i++) [for (final _ in columns) ''],
             ],
             headerStyle: pw.TextStyle(
-                font: _bold,
-                fontSize: 10,
-                fontWeight: pw.FontWeight.bold),
+              font: _bold,
+              fontSize: 10,
+              fontWeight: pw.FontWeight.bold,
+            ),
             cellStyle: pw.TextStyle(font: _regular, fontSize: 9),
-            headerDecoration:
-                const pw.BoxDecoration(color: PdfColors.grey300),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
             border: pw.TableBorder.all(width: .4),
             cellAlignment: pw.Alignment.centerRight,
             cellPadding: const pw.EdgeInsets.symmetric(
-                horizontal: 4, vertical: 10),
+              horizontal: 4,
+              vertical: 10,
+            ),
           ),
           pw.SizedBox(height: 24),
           pw.Row(
@@ -361,46 +383,53 @@ abstract final class PrintService {
     );
   }
 
-  static Future<Uint8List?> exportDocumentPdf(
-      Map<String, Object?> doc) async {
+  static Future<Uint8List?> exportDocumentPdf(Map<String, Object?> doc) async {
     await _loadFonts();
     final company = await _companyName();
     final pdf = pw.Document();
     final lines = List<Map<String, Object?>>.from(
-      ((doc['lines'] as List?) ?? const [])
-          .whereType<Map>()
-          .map((e) => Map<String, Object?>.from(e)),
+      ((doc['lines'] as List?) ?? const []).whereType<Map>().map(
+        (e) => Map<String, Object?>.from(e),
+      ),
     );
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(28),
         textDirection: pw.TextDirection.rtl,
-        header: (context) =>
-            _header(company, '${doc['kindAr'] ?? 'مستند'}'),
+        header: (context) => _header(company, '${doc['kindAr'] ?? 'مستند'}'),
         footer: (context) => _footer(context),
         build: (context) => [
           pw.Text(ar('رقم المستند: ${doc['doc_no'] ?? ''}'), style: _normal),
           pw.Text(ar('التاريخ: ${doc['doc_date'] ?? ''}'), style: _normal),
           pw.SizedBox(height: 8),
           pw.TableHelper.fromTextArray(
-            headers: ['#', 'الصنف', 'الوحدة', 'الحالة', 'الكمية']
-                .map(ar)
-                .toList(),
+            headers: [
+              '#',
+              'الصنف',
+              'الوحدة',
+              'الحالة',
+              'الكمية',
+            ].map(ar).toList(),
             data: [
               for (var i = 0; i < lines.length; i++)
                 [
                   '${i + 1}',
                   ar((lines[i]['itemName'] ?? '').toString()),
                   ar('${lines[i]['baseUnit'] ?? ''}'.toString()),
-                  ar((lines[i]['bucket'] ?? 'good') == 'defect'
-                      ? 'تالف'
-                      : 'سليم'),
+                  ar(
+                    (lines[i]['bucket'] ?? 'good') == 'defect'
+                        ? 'تالف'
+                        : 'سليم',
+                  ),
                   '${lines[i]['pieces'] ?? 0}',
                 ],
             ],
             headerStyle: pw.TextStyle(
-                font: _bold, fontSize: 9, fontWeight: pw.FontWeight.bold),
+              font: _bold,
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+            ),
             cellStyle: _small,
             border: pw.TableBorder.all(width: .4),
             cellAlignment: pw.Alignment.centerRight,
@@ -411,5 +440,3 @@ abstract final class PrintService {
     return pdf.save();
   }
 }
-
-
