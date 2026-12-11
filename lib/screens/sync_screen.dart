@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../sync/desktop_converter.dart';
 import '../sync/sync_service.dart';
 
-/// شاشة المزامنة: تصدير واستيراد ملف محلي، ومزامنة Google Drive عند الإعداد.
-/// [onChanged] يُستدعى بعد استيراد ناجح لتحديث شاشة الرصيد.
+/// شاشة المزامنة: نسخ sam.db كاملة بين الأجهزة، ومزامنة Google Drive عند الإعداد.
+/// [onChanged] يُستدعى بعد استيراد ناجح لتحديث بقية الشاشات.
 class SyncScreen extends StatefulWidget {
   const SyncScreen({
     super.key,
@@ -26,11 +24,13 @@ class _SyncScreenState extends State<SyncScreen> {
   bool _busy = false;
   bool _autoEnabled = false;
   int _autoMinutes = 60;
+  Map<String, int> _counts = const {};
 
   @override
   void initState() {
     super.initState();
     _loadAutoSync();
+    _loadCounts();
   }
 
   Future<void> _loadAutoSync() async {
@@ -42,14 +42,23 @@ class _SyncScreenState extends State<SyncScreen> {
     });
   }
 
+  Future<void> _loadCounts() async {
+    try {
+      final counts = await SyncService.instance.databaseCounts();
+      if (!mounted) return;
+      setState(() => _counts = counts);
+    } catch (_) {}
+  }
+
   Future<void> _saveAutoSync() async {
     await AutoSyncPrefs.save(
         enabled: _autoEnabled, intervalMinutes: _autoMinutes);
     widget.onAutoSyncChanged();
   }
+
   String _status = SyncService.instance.driveConfigured
-      ? 'Google Drive مهيأ: المزامنة الآن ستنزل ملف Drive وتدمجه ثم ترفع الحالي.'
-      : 'Google Drive غير مهيأ بعد في هذه النسخة التجريبية.';
+      ? 'Google Drive مهيأ. المزامنة تنزل نسخة Drive الأحدث أو ترفع نسخة هذا الجهاز، حسب الأحدث.'
+      : 'Google Drive غير مهيأ في هذه النسخة. التصدير والاستيراد اليدوي لملف sam.db يعملان.';
 
   Future<void> _run(String busyText, Future<String> Function() action) async {
     setState(() {
@@ -59,6 +68,7 @@ class _SyncScreenState extends State<SyncScreen> {
     try {
       final result = await action();
       widget.onChanged();
+      await _loadCounts();
       if (!mounted) return;
       setState(() => _status = result);
     } on FormatException catch (e) {
@@ -70,6 +80,13 @@ class _SyncScreenState extends State<SyncScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  String get _countsLine {
+    if (_counts.isEmpty) return 'جار قراءة إحصاءات قاعدة البيانات…';
+    return 'الأصناف: ${_counts['items']} • المخازن: ${_counts['warehouses']} • '
+        'الأطراف: ${_counts['parties']} • المستندات: ${_counts['documents']} • '
+        'الحركات: ${_counts['moves']}';
   }
 
   @override
@@ -84,10 +101,11 @@ class _SyncScreenState extends State<SyncScreen> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'الحفظ المحلي يعمل دائماً دون إنترنت. ملف المزامنة يحتوي '
-          'الأصناف والمخازن وكل الحركات، ويُدمج عند الاستيراد دون تكرار '
-          'حركات سبق حفظها على جهاز آخر.',
+          'الحفظ المحلي يعمل دائماً دون إنترنت. ملف sam.db هو نفسه ملف '
+          'برنامج الكمبيوتر: انسخه من الجهاز إلى الجهاز الآخر ويعمل مباشرة.',
         ),
+        const SizedBox(height: 8),
+        Text(_countsLine, style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 16),
         Card(
           child: Padding(
@@ -147,29 +165,28 @@ class _SyncScreenState extends State<SyncScreen> {
           onPressed: _busy
               ? null
               : () => _run('جار المزامنة مع Google Drive…', () async {
-                    final message = await svc.syncWithDrive();
-                    return message;
+                    return svc.syncWithDrive();
                   }),
           icon: const Icon(Icons.cloud_sync_outlined),
           label: const Text('مزامنة Google Drive الآن'),
         ),
-        const SizedBox(height: 8),
-        Text(
-          svc.driveConfigured
-              ? 'تسجيل الدخول بحساب Google مطلوب عند أول مزامنة، والملف يحفظ في مجلد التطبيق الخاص داخل Drive.'
-              : SyncService.notConfiguredMessage,
-          style: const TextStyle(fontSize: 13),
-        ),
+        if (!svc.driveConfigured) ...[
+          const SizedBox(height: 8),
+          const Text(
+            SyncService.notConfiguredMessage,
+            style: TextStyle(fontSize: 13),
+          ),
+        ],
         const Divider(height: 32),
         const Text(
-          'توافق sam.db مع برنامج الكمبيوتر',
+          'نسخ sam.db بين أندرويد والكمبيوتر',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 8),
         const Text(
-          'تصدير نسخة أندرويد بصيغة قاعدة سطح المكتب sam.db لفتحها في '
-          'برنامج الكمبيوتر، أو استيراد نسخة sam.db من الكمبيوتر هنا. '
-          'الحركات المستوردة لا تتكرر عند إعادة استيراد نفس الملف.',
+          'التصدير يحفظ نسخة كاملة بكل الجداول (المستندات، الإنتاج، '
+          'النفخ للغير، المستخدمين، الإعدادات). الاستيراد يستبدل قاعدة '
+          'الجهاز الحالية بعد حفظ نسخة أمان منها.',
           style: TextStyle(fontSize: 13),
         ),
         const SizedBox(height: 12),
@@ -177,10 +194,9 @@ class _SyncScreenState extends State<SyncScreen> {
           onPressed: _busy
               ? null
               : () => _run('جار تجهيز نسخة sam.db…', () async {
-                    final saved =
-                        await DesktopConverter.instance.exportViaSaveDialog();
+                    final saved = await svc.exportViaSaveDialog();
                     return saved
-                        ? 'تم حفظ نسخة sam.db. يمكن فتحها في برنامج الكمبيوتر.'
+                        ? 'تم حفظ نسخة sam.db. افتحها في برنامج الكمبيوتر مباشرة.'
                         : 'تم إلغاء حفظ نسخة sam.db.';
                   }),
           icon: const Icon(Icons.save_outlined),
@@ -191,60 +207,26 @@ class _SyncScreenState extends State<SyncScreen> {
           onPressed: _busy
               ? null
               : () => _run('بانتظار اختيار ملف sam.db…', () async {
-                    final count = await DesktopConverter.instance
-                        .pickAndImportFromDesktop();
-                    return 'اكتمل استيراد sam.db: أُضيفت $count حركة جديدة، '
-                        'مع دمج المخازن والأصناف بالكود.';
+                    final imported = await svc.pickAndImportSamDb();
+                    if (!imported) return 'تم إلغاء الاستيراد.';
+                    final counts = await svc.databaseCounts();
+                    return 'اكتمل استيراد sam.db: ${counts['items']} صنف، '
+                        '${counts['warehouses']} مخزن، ${counts['documents']} مستند، '
+                        '${counts['moves']} حركة.';
                   }),
           icon: const Icon(Icons.folder_open_outlined),
           label: const Text('استيراد sam.db من الكمبيوتر'),
         ),
-        const Divider(height: 32),
-        const Text(
-          'ملف مزامنة يدوي (بدون إعداد Google Cloud)',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
         const SizedBox(height: 8),
-        const Text(
-          'صدّر الملف واحفظه في Google Drive من تطبيق Drive أو أي تطبيق ملفات، '
-          'ثم استورده في الجهاز الآخر. عند فتح الملف من Drive اختره هنا '
-          'بزر الاستيراد.',
-          style: TextStyle(fontSize: 13),
-        ),
-        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _busy
               ? null
-              : () => _run('جار تصدير ملف المزامنة…', () async {
+              : () => _run('جار حفظ ملف في مجلد التطبيق…', () async {
                     final file = await svc.writeExportFile();
-                    return 'تم حفظ ملف المزامنة في: ${file.path}';
+                    return 'تم حفظ نسخة احتياطية في: ${file.path}';
                   }),
-          icon: const Icon(Icons.upload_file_outlined),
-          label: const Text('تصدير ملف المزامنة'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _busy
-              ? null
-              : () => _run('جار نسخ ملف المزامنة…', () async {
-                    final json = await svc.exportJson();
-                    await Clipboard.setData(ClipboardData(text: json));
-                    return 'تم نسخ ملف المزامنة إلى الحافظة. يمكنك لصقه في ملف نصي وحفظه في Google Drive.';
-                  }),
-          icon: const Icon(Icons.copy_outlined),
-          label: const Text('نسخ ملف المزامنة'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _busy
-              ? null
-              : () => _run('بانتظار اختيار ملف…', () async {
-                    final counts = await svc.pickAndImport();
-                    return 'اكتمل الاستيراد: ${counts.items} صنف، '
-                        '${counts.warehouses} مخزن، ${counts.movements} حركة جديدة.';
-                  }),
-          icon: const Icon(Icons.download_outlined),
-          label: const Text('استيراد ملف مزامنة'),
+          icon: const Icon(Icons.backup_outlined),
+          label: const Text('حفظ نسخة احتياطية داخلية'),
         ),
       ],
     );

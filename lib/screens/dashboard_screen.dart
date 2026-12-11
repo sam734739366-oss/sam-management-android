@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../app/session.dart';
 import '../db/inventory_db.dart';
-import '../models/inventory_item.dart';
+import '../models/sam_doc.dart';
+import 'document_editor_screen.dart';
 import 'item_history_screen.dart';
 
-/// شاشة الرصيد: كل صنف مع دخله وخرجه ومتبقيه، مع فلتر مخزن اختياري.
+/// لوحة التحكم: إحصاءات المخزون والمستندات وآخر العمليات.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.refreshSignal});
 
-  /// تتغير قيمته بعد حفظ دخول/خروج أو مزامنة فيُعاد تحميل الرصيد فوراً.
+  /// تتغير قيمته بعد حفظ مستند أو مزامنة فيُعاد تحميل البيانات فوراً.
   final ValueNotifier<int> refreshSignal;
 
   @override
@@ -16,11 +18,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  List<InventoryItem> _items = [];
-  List<Warehouse> _warehouses = [];
-  int? _warehouseId;
+  Map<String, Object?> _stats = const {};
   bool _loading = true;
-  String _search = '';
 
   @override
   void initState() {
@@ -36,56 +35,65 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _reload() async {
-    final warehouses = await InventoryDb.instance.getWarehouses();
-    final result = await InventoryDb.instance.getItemsWithBalance(
-      _search.isEmpty ? null : _search,
-      _warehouseId,
-    );
+    final stats = await InventoryDb.instance.dashboardStats();
     if (!mounted) return;
     setState(() {
-      _warehouses = warehouses;
-      _items = result;
+      _stats = stats;
       _loading = false;
     });
   }
 
-  double get _totalBalance =>
-      _items.fold(0, (sum, item) => sum + item.balance);
+  Future<void> _openDoc(int id, String kind) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DocumentEditorScreen(
+          kind: kind,
+          documentId: id,
+          readOnly: !SamSession.can('edit'),
+        ),
+      ),
+    );
+    _reload();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final lowStock =
+        (_stats['lowStock'] as List? ?? const []).cast<Map<String, Object?>>();
+    final recent = (_stats['recentDocuments'] as List? ?? const [])
+        .cast<Map<String, Object?>>();
+    final user = SamSession.user;
+
     return RefreshIndicator(
       onRefresh: _reload,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         children: [
           Card(
-            color: Theme.of(context).colorScheme.primaryContainer,
+            color: theme.colorScheme.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Icon(Icons.inventory_2_outlined, size: 36),
+                  const Icon(Icons.inventory_2_outlined, size: 40),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text('أهلاً ${user?.displayName ?? ''}',
+                            style: const TextStyle(fontSize: 14)),
+                        const SizedBox(height: 2),
+                        const Text('لوحة تحكم SAM',
+                            style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 2),
                         Text(
-                          _warehouseId == null
-                              ? 'إجمالي المتبقي في كل المخازن'
-                              : 'المتبقي في المخزن المختار',
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                        Text(
-                          formatQty(_totalBalance),
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          '${_items.length} صنف',
+                          'المخزون الجيد: ${_stats['good'] ?? 0} قطعة • '
+                          'التالف: ${_stats['defect'] ?? 0} قطعة',
                           style: const TextStyle(fontSize: 13),
                         ),
                       ],
@@ -95,120 +103,153 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            decoration: const InputDecoration(
-              hintText: 'ابحث بالاسم أو الكود…',
-              prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (value) {
-              _search = value;
-              _reload();
-            },
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<int?>(
-            initialValue: _warehouseId,
-            decoration: const InputDecoration(
-              labelText: 'المخزن',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              const DropdownMenuItem<int?>(
-                value: null,
-                child: Text('كل المخازن'),
-              ),
-              ..._warehouses.map(
-                (w) => DropdownMenuItem<int?>(
-                  value: w.id,
-                  child: Text('${w.name} (${w.code})'),
-                ),
-              ),
-            ],
-            onChanged: (value) {
-              setState(() => _warehouseId = value);
-              _reload();
-            },
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           if (_loading)
             const Padding(
-              padding: EdgeInsets.only(top: 48),
+              padding: EdgeInsets.all(32),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 48),
-              child: Column(
-                children: [
-                  Icon(Icons.inbox_outlined, size: 56),
-                  SizedBox(height: 12),
-                  Text(
-                    'لا توجد أصناف بعد.\nابدأ من تبويب «دخول» وإضافة صنف جديد.',
-                    textAlign: TextAlign.center,
+          else ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _StatChip(
+                    icon: Icons.category_outlined,
+                    label: 'أصناف',
+                    value: '${_stats['items'] ?? 0}'),
+                _StatChip(
+                    icon: Icons.warehouse_outlined,
+                    label: 'مخازن',
+                    value: '${_stats['warehouses'] ?? 0}'),
+                _StatChip(
+                    icon: Icons.people_outline,
+                    label: 'أطراف',
+                    value: '${_stats['parties'] ?? 0}'),
+                _StatChip(
+                    icon: Icons.description_outlined,
+                    label: 'مستندات',
+                    value: '${_stats['documents'] ?? 0}'),
+                _StatChip(
+                    icon: Icons.local_shipping_outlined,
+                    label: 'دفعات عملاء',
+                    value: '${_stats['tolling'] ?? 0}'),
+                _StatChip(
+                    icon: Icons.inventory_outlined,
+                    label: 'خام العملاء',
+                    value: '${_stats['customer'] ?? 0}'),
+              ],
+            ),
+            const SizedBox(height: 18),
+            const Text('أصناف تحت حد التنبيه أو نافدة',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 6),
+            if (lowStock.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('كل الأصناف فوق حد التنبيه.',
+                      textAlign: TextAlign.center),
+                ),
+              )
+            else
+              for (final row in lowStock)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.warning_amber_outlined),
+                    title: Text(
+                        '${row['code']} — ${row['name']}'),
+                    subtitle: Text(
+                        'المتبقي: ${row['balance']} ${row['base_unit']}'
+                        '${((row['min_good_alert'] as num?)?.toInt() ?? 0) > 0 ? ' • حد التنبيه: ${row['min_good_alert']}' : ''}'),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ItemHistoryScreen(
+                              itemId: (row['id'] as num).toInt()),
+                        ),
+                      );
+                      _reload();
+                    },
                   ),
-                ],
-              ),
-            )
-          else
-            ..._items.map((item) => _ItemCard(item: item)),
+                ),
+            const SizedBox(height: 18),
+            const Text('آخر المستندات',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 6),
+            if (recent.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('لا توجد مستندات بعد.',
+                      textAlign: TextAlign.center),
+                ),
+              )
+            else
+              for (final doc in recent)
+                Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      child: Text('${doc['kind']}'.isEmpty
+                          ? '؟'
+                          : samDocKindLabel('${doc['kind']}').characters.first),
+                    ),
+                    title: Text('${doc['doc_no']}'),
+                    subtitle: Text([
+                      samDocKindLabel('${doc['kind']}'),
+                      '${doc['doc_date']}',
+                      if ('${doc['partyName'] ?? ''}'.isNotEmpty)
+                        '${doc['partyName']}',
+                      '${doc['pieces']} قطعة',
+                    ].join(' • ')),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () => _openDoc(
+                        (doc['id'] as num).toInt(), '${doc['kind']}'),
+                  ),
+                ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _ItemCard extends StatelessWidget {
-  const _ItemCard({required this.item});
+class _StatChip extends StatelessWidget {
+  const _StatChip({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
-  final InventoryItem item;
+  final IconData icon;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    final low = item.balance <= 0;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(
-          child: Text(
-            item.name.isEmpty ? '؟' : item.name.characters.first,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 11)),
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold)),
+            ],
           ),
-        ),
-        title: Text(
-          [if (item.code.isNotEmpty) item.code, item.name].join(' • '),
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          [
-            'دخول ${formatQty(item.totalIn)}',
-            'خروج ${formatQty(item.totalOut)}',
-            item.unit,
-            if (item.defectBalance > 0)
-              'تالف متبقي ${formatQty(item.defectBalance)}',
-          ].join(' • '),
-        ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: low
-                ? Theme.of(context).colorScheme.errorContainer
-                : Theme.of(context).colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            '${formatQty(item.balance)} ${item.unit}',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        onTap: () async {
-          await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ItemHistoryScreen(itemId: item.id),
-            ),
-          );
-        },
+        ],
       ),
     );
   }

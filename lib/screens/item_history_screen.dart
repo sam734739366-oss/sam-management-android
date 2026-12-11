@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/session.dart';
 import '../db/inventory_db.dart';
 import '../models/inventory_item.dart';
 
@@ -68,7 +69,7 @@ class _ItemHistoryScreenState extends State<ItemHistoryScreen> {
       appBar: AppBar(
         title: Text(item?.name ?? 'تفاصيل الصنف'),
         actions: [
-          if (item != null)
+          if (item != null && SamSession.can('delete'))
             IconButton(
               tooltip: 'حذف الصنف',
               onPressed: _deleteItem,

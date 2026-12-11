@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/session.dart';
 import '../db/inventory_db.dart';
 import '../models/inventory_item.dart';
 
@@ -42,6 +43,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
         TextEditingController(text: existing?.piecesPerCarton.toString() ?? '');
     final ppBag =
         TextEditingController(text: existing?.piecesPerBag.toString() ?? '');
+    final unitLabel = TextEditingController(text: existing?.unitLabel ?? '');
+    final unitPieces =
+        TextEditingController(text: existing?.unitPieces.toString() ?? '');
+    final minGood =
+        TextEditingController(text: existing?.minGoodAlert.toString() ?? '');
+    final maxDefect = TextEditingController(
+        text: existing?.maxDefectAlert.toString() ?? '');
+    var isActive = existing?.isActive ?? true;
     final formKey = GlobalKey<FormState>();
 
     final saved = await showDialog<bool>(
@@ -88,6 +97,50 @@ class _ItemsScreenState extends State<ItemsScreen> {
                   ),
                 ),
               ]),
+              Row(children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: unitLabel,
+                    decoration: const InputDecoration(
+                        labelText: 'اسم الوحدة (اختياري)'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: unitPieces,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'قطع/وحدة'),
+                  ),
+                ),
+              ]),
+              Row(children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: minGood,
+                    keyboardType: TextInputType.number,
+                    decoration:
+                        const InputDecoration(labelText: 'حد تنبيه الجيد'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: maxDefect,
+                    keyboardType: TextInputType.number,
+                    decoration:
+                        const InputDecoration(labelText: 'حد تنبيه التالف'),
+                  ),
+                ),
+              ]),
+              StatefulBuilder(
+                builder: (context, setDialogState) => SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: isActive,
+                  title: const Text('صنف نشط'),
+                  onChanged: (v) => setDialogState(() => isActive = v),
+                ),
+              ),
             ]),
           ),
         ),
@@ -114,6 +167,11 @@ class _ItemsScreenState extends State<ItemsScreen> {
           category: category.text,
           piecesPerCarton: int.tryParse(ppCarton.text.trim()) ?? 0,
           piecesPerBag: int.tryParse(ppBag.text.trim()) ?? 0,
+          unitLabel: unitLabel.text,
+          unitPieces: int.tryParse(unitPieces.text.trim()) ?? 0,
+          minGoodAlert: int.tryParse(minGood.text.trim()) ?? 0,
+          maxDefectAlert: int.tryParse(maxDefect.text.trim()) ?? 0,
+          isActive: isActive,
         );
       } else {
         await InventoryDb.instance.updateItem(InventoryItem(
@@ -125,8 +183,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
           category: category.text,
           piecesPerCarton: int.tryParse(ppCarton.text.trim()) ?? 0,
           piecesPerBag: int.tryParse(ppBag.text.trim()) ?? 0,
+          unitLabel: unitLabel.text,
+          unitPieces: int.tryParse(unitPieces.text.trim()) ?? 0,
+          minGoodAlert: int.tryParse(minGood.text.trim()) ?? 0,
+          maxDefectAlert: int.tryParse(maxDefect.text.trim()) ?? 0,
+          isActive: isActive,
           totalIn: existing.totalIn,
           totalOut: existing.totalOut,
+          defectBalance: existing.defectBalance,
           createdAt: existing.createdAt,
         ));
       }
@@ -204,28 +268,39 @@ class _ItemsScreenState extends State<ItemsScreen> {
                           'كرتون = ${item.piecesPerCarton} قطعة',
                         if (item.piecesPerBag > 0)
                           'كيس = ${item.piecesPerBag} قطعة',
+                        if (item.unitLabel.isNotEmpty)
+                          'الوحدة: ${item.unitLabel}',
+                        if (item.minGoodAlert > 0)
+                          'حد التنبيه: ${item.minGoodAlert}',
                         'المتبقي الجيد: ${formatQty(item.balance)}',
+                        if (item.defectBalance != 0)
+                          'التالف: ${formatQty(item.defectBalance)}',
+                        if (!item.isActive) 'معطل',
                       ].join(' • ')),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _showForm(item),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => _delete(item),
-                        ),
+                        if (SamSession.can('edit'))
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _showForm(item),
+                          ),
+                        if (SamSession.can('delete'))
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _delete(item),
+                          ),
                       ]),
                     ),
                   )),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('صنف جديد'),
-      ),
+      floatingActionButton: SamSession.can('add')
+          ? FloatingActionButton.extended(
+              onPressed: () => _showForm(),
+              icon: const Icon(Icons.add),
+              label: const Text('صنف جديد'),
+            )
+          : null,
     );
   }
 }

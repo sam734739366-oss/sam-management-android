@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/session.dart';
 import '../db/inventory_db.dart';
 import '../models/inventory_item.dart';
 
@@ -183,25 +184,29 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                         if (!w.isActive) 'معطل',
                       ].join(' • ')),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _showForm(w),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => _delete(w),
-                        ),
+                        if (SamSession.can('edit'))
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _showForm(w),
+                          ),
+                        if (SamSession.can('delete'))
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _delete(w),
+                          ),
                       ]),
                     ),
                   )),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('مخزن جديد'),
-      ),
+      floatingActionButton: SamSession.can('add')
+          ? FloatingActionButton.extended(
+              onPressed: () => _showForm(),
+              icon: const Icon(Icons.add),
+              label: const Text('مخزن جديد'),
+            )
+          : null,
     );
   }
 }
