@@ -5,6 +5,8 @@ import '../models/inventory_item.dart';
 import '../models/report_result.dart';
 import '../models/sam_doc.dart';
 import '../services/print_service.dart';
+import 'daily_report_screen.dart';
+import 'smart_reports_screen.dart';
 
 /// التقارير السبعة عشر الموجودة في سطح المكتب v0.15.0.
 const Map<String, String> samReports = {
@@ -140,6 +142,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
       appBar: AppBar(
         title: const Text('التقارير'),
         actions: [
+          IconButton(
+            tooltip: 'التقرير اليومي',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const DailyReportScreen()),
+            ),
+            icon: const Icon(Icons.today_outlined),
+          ),
+          IconButton(
+            tooltip: 'التقارير الذكية',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SmartReportsScreen()),
+            ),
+            icon: const Icon(Icons.insights_outlined),
+          ),
           if (_result != null)
             IconButton(
               tooltip: 'طباعة / PDF',

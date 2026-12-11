@@ -260,6 +260,66 @@ CREATE TABLE IF NOT EXISTS scrap_movements (
   note TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 )''',
+  '''
+CREATE TABLE IF NOT EXISTS smart_profiles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  size_label TEXT,
+  tolerance INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+)''',
+  '''
+CREATE TABLE IF NOT EXISTS smart_profile_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES smart_profiles(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('raw_new','raw_reworked','raw_return','good','defect_pre','defect_post','ready_made','excluded')),
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+  source_kind TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  UNIQUE(profile_id, role, item_id, source_kind)
+)''',
+  '''
+CREATE TABLE IF NOT EXISTS smart_prices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES smart_profiles(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('raw_new_cost','raw_reworked_cost','good_sale_price','ready_cost','ready_sale_price')),
+  amount REAL NOT NULL CHECK (amount >= 0),
+  valid_from TEXT NOT NULL,
+  valid_to TEXT,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+)''',
+  '''
+CREATE TABLE IF NOT EXISTS smart_periods (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES smart_profiles(id) ON DELETE CASCADE,
+  date_from TEXT NOT NULL,
+  date_to TEXT NOT NULL,
+  is_closed INTEGER NOT NULL DEFAULT 0,
+  mapping_json TEXT,
+  allocation_json TEXT,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  UNIQUE(profile_id, date_from, date_to)
+)''',
+  '''
+CREATE TABLE IF NOT EXISTS smart_targets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES smart_profiles(id) ON DELETE CASCADE,
+  item_id INTEGER REFERENCES items(id) ON DELETE RESTRICT,
+  condition TEXT NOT NULL CHECK (condition IN ('new','reworked')),
+  defect_rate REAL NOT NULL CHECK (defect_rate >= 0 AND defect_rate <= 1),
+  valid_from TEXT NOT NULL,
+  valid_to TEXT,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+)''',
   'CREATE INDEX IF NOT EXISTS idx_moves_item ON stock_moves(item_id, warehouse_id, bucket)',
   'CREATE INDEX IF NOT EXISTS idx_moves_doc ON stock_moves(doc_type, doc_id)',
   'CREATE INDEX IF NOT EXISTS idx_moves_created ON stock_moves(created_at DESC)',

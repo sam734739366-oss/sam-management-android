@@ -6,15 +6,19 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app/session.dart';
 import 'models/inventory_item.dart';
+import 'screens/daily_report_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/documents_screen.dart';
+import 'screens/fiscal_screen.dart';
 import 'screens/items_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/parties_screen.dart';
 import 'screens/production_screen.dart';
 import 'screens/reports_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/smart_reports_screen.dart';
 import 'screens/sync_screen.dart';
+import 'screens/templates_screen.dart';
 import 'screens/warehouses_screen.dart';
 import 'sync/sync_service.dart';
 
@@ -159,11 +163,39 @@ class _HomeShellState extends State<_HomeShell> {
         builder: (_) => const ProductionScreen(),
       ),
       _ScreenEntry(
+        key: 'daily',
+        title: 'التقرير اليومي',
+        icon: Icons.today_outlined,
+        selectedIcon: Icons.today,
+        builder: (_) => const DailyReportScreen(),
+      ),
+      _ScreenEntry(
         key: 'reports',
         title: 'التقارير',
         icon: Icons.assessment_outlined,
         selectedIcon: Icons.assessment,
         builder: (_) => const ReportsScreen(),
+      ),
+      _ScreenEntry(
+        key: 'smart_reports',
+        title: 'التقارير الذكية',
+        icon: Icons.insights_outlined,
+        selectedIcon: Icons.insights,
+        builder: (_) => const SmartReportsScreen(),
+      ),
+      _ScreenEntry(
+        key: 'templates',
+        title: 'قوالب الطباعة',
+        icon: Icons.table_chart_outlined,
+        selectedIcon: Icons.table_chart,
+        builder: (_) => const TemplatesScreen(),
+      ),
+      _ScreenEntry(
+        key: 'fiscal',
+        title: 'السنوات المالية',
+        icon: Icons.calendar_month_outlined,
+        selectedIcon: Icons.calendar_month,
+        builder: (_) => const FiscalScreen(),
       ),
       _ScreenEntry(
         key: 'settings',
@@ -185,7 +217,10 @@ class _HomeShellState extends State<_HomeShell> {
     ];
     return [
       for (final entry in all)
-        if (entry.key == 'sync' || SamSession.canView(entry.key)) entry,
+        if (entry.key == 'sync' ||
+            (entry.key == 'smart_reports' && SamSession.canView('reports')) ||
+            SamSession.canView(entry.key))
+          entry,
     ];
   }
 
@@ -256,7 +291,11 @@ class _HomeShellState extends State<_HomeShell> {
       'transactions',
       'parties',
       'production',
+      'daily',
       'reports',
+      'smart_reports',
+      'templates',
+      'fiscal',
       'settings',
     };
     final showShellAppBar = !ownAppBarKeys.contains(current.key);
@@ -326,42 +365,61 @@ class _HomeShellState extends State<_HomeShell> {
             for (final entry in entries) entry.builder(_refreshSignal),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index <= 3 ? _index : 4,
-          onDestinationSelected: (value) {
-            if (value == 4) {
-              _scaffoldKey.currentState?.openDrawer();
-            } else {
-              setState(() => _index = value);
-            }
+        bottomNavigationBar: Builder(
+          builder: (context) {
+            const pinnedKeys = [
+              'dashboard',
+              'transactions',
+              'items',
+              'reports',
+            ];
+            final currentKey = current.key;
+            final pinnedPos = pinnedKeys.indexOf(currentKey);
+            final selectedNav = pinnedPos >= 0 ? pinnedPos : 4;
+            return NavigationBar(
+              selectedIndex: selectedNav,
+              onDestinationSelected: (value) {
+                if (value == 4) {
+                  _scaffoldKey.currentState?.openDrawer();
+                  return;
+                }
+                final targetIndex =
+                    entries.indexWhere((e) => e.key == pinnedKeys[value]);
+                if (targetIndex >= 0) {
+                  setState(() => _index = targetIndex);
+                } else {
+                  _scaffoldKey.currentState?.openDrawer();
+                }
+              },
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard),
+                  label: 'الرئيسية',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.description_outlined),
+                  selectedIcon: Icon(Icons.description),
+                  label: 'العمليات',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.category_outlined),
+                  selectedIcon: Icon(Icons.category),
+                  label: 'الأصناف',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.assessment_outlined),
+                  selectedIcon: Icon(Icons.assessment),
+                  label: 'التقارير',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.menu),
+                  selectedIcon: Icon(Icons.menu),
+                  label: 'المزيد',
+                ),
+              ],
+            );
           },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
-              label: 'الرئيسية',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.description_outlined),
-              selectedIcon: Icon(Icons.description),
-              label: 'العمليات',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.category_outlined),
-              selectedIcon: Icon(Icons.category),
-              label: 'الأصناف',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.assessment_outlined),
-              selectedIcon: Icon(Icons.assessment),
-              label: 'التقارير',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.menu),
-              selectedIcon: Icon(Icons.menu),
-              label: 'المزيد',
-            ),
-          ],
         ),
       ),
     );

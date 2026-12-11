@@ -82,6 +82,26 @@ const Map<String, List<String>> desktopColumns = {
     'id', 'source', 'is_customer', 'party_id', 'item_id', 'warehouse_id',
     'pieces', 'bucket', 'doc_type', 'doc_id', 'doc_no', 'note', 'created_at'
   ],
+  'smart_profiles': [
+    'id', 'name', 'size_label', 'tolerance', 'active', 'created_at',
+    'updated_at'
+  ],
+  'smart_profile_items': [
+    'id', 'profile_id', 'role', 'item_id', 'source_kind', 'active',
+    'created_at'
+  ],
+  'smart_prices': [
+    'id', 'profile_id', 'role', 'amount', 'valid_from', 'valid_to', 'note',
+    'created_at', 'updated_at'
+  ],
+  'smart_periods': [
+    'id', 'profile_id', 'date_from', 'date_to', 'is_closed',
+    'mapping_json', 'allocation_json', 'note', 'created_at', 'updated_at'
+  ],
+  'smart_targets': [
+    'id', 'profile_id', 'item_id', 'condition', 'defect_rate', 'valid_from',
+    'valid_to', 'note', 'created_at', 'updated_at'
+  ],
 };
 
 Future<Set<String>> tablesOf(Database db) async {

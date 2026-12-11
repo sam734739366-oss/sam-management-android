@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warehouse_inventory_app/db/inventory_db.dart';
+import 'package:warehouse_inventory_app/db/smart_reports_db.dart';
 
 /// اختبار تكاملي كامل على محرك SQLite الحقيقي (FFI على الكمبيوتر):
 /// نفس شاشات وقواعد أندرويد لكن بدون جهاز.
@@ -318,5 +319,114 @@ void main() {
     final admin = await db.authenticate('admin', 'admin123');
     expect(admin, isNotNull);
     expect(admin!.isAdmin, isTrue);
+  });
+
+  test('التقرير اليومي يحسب وارد وصادر ومتبقي الفترة حسب المخزن', () async {
+    final db = InventoryDb.instance;
+    final smart = SmartReportsDb.instance;
+    final wh = (await db.getWarehouses()).first.id;
+    final partyId = await db.addParty(name: 'عميل ومورد يومي', type: 'both');
+    final itemId = await db.addItem(code: 'DAY-01', name: 'صنف يومي');
+    await db.saveDocument({
+      'kind': 'purchase',
+      'doc_date': '2026-06-15',
+      'party_id': partyId,
+      'warehouse_id': wh,
+      'lines': [
+        {'item_id': itemId, 'warehouse_id': wh, 'bucket': 'good', 'pieces': 80},
+      ],
+    });
+    await db.saveDocument({
+      'kind': 'sale',
+      'doc_date': '2026-06-15',
+      'party_id': partyId,
+      'warehouse_id': wh,
+      'lines': [
+        {'item_id': itemId, 'warehouse_id': wh, 'bucket': 'good', 'pieces': 25},
+      ],
+    });
+    final daily = await smart.dailyReport(
+      dateFrom: '2026-06-15',
+      dateTo: '2026-06-15',
+      warehouseIds: [wh],
+      itemIds: [itemId],
+    );
+    expect(daily.rows.length, 1);
+    final row = daily.rows.first;
+    expect(row.totalIn, 80);
+    expect(row.totalOut, 25);
+    expect(row.totalBalance, 55);
+  });
+
+  test('ترحيل السنة المالية يسجل لقطة الأرصدة الافتتاحية دون تعديل المخزون', () async {
+    final db = InventoryDb.instance;
+    final roll = await db.fiscalYearRollover(
+      name: 'ترحيل 2035',
+      startDate: '2035-01-01',
+      endDate: '2035-12-31',
+    );
+    expect(roll['name'], 'ترحيل 2035');
+    final info = await db.fiscalRolloverInfo((roll['yearId'] as num).toInt());
+    expect(info, isNotNull);
+    expect(info!['yearName'], 'ترحيل 2035');
+    expect((info['opening'] as List), isNotEmpty);
+  });
+
+  test('التقارير الذكية تحفظ القالب والأسعار وتحسب مطابقة الإنتاج والمبيعات', () async {
+    final db = InventoryDb.instance;
+    final smart = SmartReportsDb.instance;
+    final wh = (await db.getWarehouses()).first.id;
+    final rawId = await db.addItem(code: 'SM-RAW', name: 'خام ذكي');
+    final goodId = await db.addItem(code: 'SM-GOOD', name: 'منتج ذكي');
+
+    await db.saveDocument({
+      'kind': 'prod_issue',
+      'doc_date': '2026-07-05',
+      'warehouse_id': wh,
+      'lines': [
+        {'item_id': rawId, 'warehouse_id': wh, 'bucket': 'good', 'pieces': 100},
+      ],
+    });
+    await db.saveDocument({
+      'kind': 'prod_receipt',
+      'doc_date': '2026-07-06',
+      'warehouse_id': wh,
+      'lines': [
+        {'item_id': goodId, 'warehouse_id': wh, 'bucket': 'good', 'pieces': 90},
+        {'item_id': goodId, 'warehouse_id': wh, 'bucket': 'defect', 'pieces': 8},
+      ],
+    });
+
+    final profileId = await smart.saveSmartProfile(
+      name: 'خط 1',
+      tolerance: 5,
+      items: [
+        {'role': 'raw_new', 'item_id': rawId, 'source_kind': 'prod_issue'},
+        {'role': 'good', 'item_id': goodId, 'source_kind': 'prod_receipt'},
+      ],
+    );
+    await smart.saveSmartPrice(
+      profileId: profileId,
+      role: 'raw_new_cost',
+      amount: 10,
+      validFrom: '2026-01-01',
+    );
+    await smart.saveSmartPrice(
+      profileId: profileId,
+      role: 'good_sale_price',
+      amount: 20,
+      validFrom: '2026-01-01',
+    );
+    final prodReport = await smart.runSmartProductionReport(
+      profileId: profileId,
+      dateFrom: '2026-07-01',
+      dateTo: '2026-07-31',
+      warehouseId: wh,
+    );
+    expect(prodReport.totals['المصروف'], '100');
+    expect(prodReport.totals['السليم'], '90');
+
+    final salesReport = await smart.runSmartSalesReport(page: 'ranking');
+    expect(salesReport.columns, isNotEmpty);
   });
 }

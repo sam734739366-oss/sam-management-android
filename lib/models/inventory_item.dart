@@ -234,7 +234,10 @@ const List<String> samAllScreens = [
   'parties',
   'transactions',
   'production',
+  'daily',
   'reports',
+  'templates',
+  'fiscal',
   'settings',
 ];
 
@@ -245,7 +248,10 @@ const Map<String, String> samScreenLabels = {
   'parties': 'العملاء والموردون',
   'transactions': 'العمليات',
   'production': 'الإنتاج',
+  'daily': 'التقرير اليومي',
   'reports': 'التقارير',
+  'templates': 'قوالب الطباعة',
+  'fiscal': 'السنوات المالية',
   'settings': 'الإعدادات',
 };
 
@@ -285,6 +291,7 @@ class SamUser {
   bool canView(String screen) {
     if (!isActive) return false;
     if (isAdmin) return true;
+    if (screens.contains(screen)) return true;
     final normalized = switch (screen) {
       'daily' => 'reports',
       'templates' => 'reports',

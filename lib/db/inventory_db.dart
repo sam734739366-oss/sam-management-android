@@ -64,8 +64,8 @@ class InventoryDb {
   Database? _db;
   String? _dbPath;
 
-  /// 2 = مخطط سطح المكتب v0.15.0 الكامل بعد نسخة MVP الأولى.
-  static const int schemaVersion = 2;
+  /// 3 = مخطط سطح المكتب v0.15.0 الكامل شاملاً جداول التقارير الذكية smart_*.
+  static const int schemaVersion = 3;
 
   Future<Database> get database async {
     _db ??= await _open();
@@ -171,6 +171,13 @@ class InventoryDb {
     ]) {
       await add(table, 'updated_at', 'updated_at TEXT');
     }
+    for (final statement in samSchema.where((s) => s.contains('smart_'))) {
+      await db.execute(statement);
+    }
+    await add('smart_periods', 'mapping_json', 'mapping_json TEXT');
+    await add('smart_periods', 'allocation_json', 'allocation_json TEXT');
+    await add('smart_targets', 'item_id',
+        'item_id INTEGER REFERENCES items(id) ON DELETE RESTRICT');
   }
 
   Future<void> _seedDefaults(Database db) async {
@@ -1794,7 +1801,181 @@ class InventoryDb {
 
   Future<List<Map<String, Object?>>> getFiscalYears() async {
     final db = await database;
-    return db.query('fiscal_years', orderBy: 'start_date DESC, id DESC');
+    return db.rawQuery('''
+      SELECT y.*, r.created_at AS rolled_at,
+             r.item_count AS rolloverItems,
+             r.party_count AS rolloverParties,
+             r.total_pieces AS rolloverPieces
+      FROM fiscal_years y
+      LEFT JOIN fiscal_rollovers r ON r.year_id = y.id
+      ORDER BY y.start_date DESC, y.id DESC
+    ''');
+  }
+
+  /// لقطة الأرصدة الافتتاحية قبل تاريخ بداية معين (مطابق لـ openingSnapshot في سطح المكتب).
+  Future<List<Map<String, Object?>>> fiscalOpeningSnapshot(
+      String startDate) async {
+    if (!_validDate(startDate)) {
+      throw const FormatException('تاريخ بداية غير صالح');
+    }
+    final db = await database;
+    return db.rawQuery('''
+      SELECT m.item_id AS itemId, i.code AS itemCode, i.name AS itemName, i.base_unit AS unit,
+             m.warehouse_id AS warehouseId, w.name AS warehouseName,
+             m.bucket, m.is_customer AS isCustomer,
+             CASE WHEN m.is_customer=1 THEN m.party_id END AS partyId,
+             COALESCE(CASE WHEN m.is_customer=1 THEN p.name END,'') AS partyName,
+             SUM(m.piece_delta) AS pieces
+      FROM stock_moves m
+      JOIN items i ON i.id=m.item_id
+      JOIN warehouses w ON w.id=m.warehouse_id
+      LEFT JOIN parties p ON p.id=m.party_id
+      WHERE m.move_date < ?
+      GROUP BY m.item_id,i.code,i.name,i.base_unit,m.warehouse_id,w.name,m.bucket,m.is_customer,
+               CASE WHEN m.is_customer=1 THEN m.party_id END,
+               CASE WHEN m.is_customer=1 THEN p.name END
+      HAVING SUM(m.piece_delta)<>0
+      ORDER BY i.name,w.name,m.is_customer DESC,p.name,m.bucket
+    ''', [startDate]);
+  }
+
+  /// تفاصيل الترحيل المسجل لسنة مالية معينة.
+  Future<Map<String, Object?>?> fiscalRolloverInfo(int yearId) async {
+    final db = await database;
+    final rows = await db.query('fiscal_rollovers',
+        where: 'year_id = ?', whereArgs: [yearId], limit: 1);
+    if (rows.isEmpty) return null;
+    final row = Map<String, Object?>.from(rows.first);
+    List<Map<String, Object?>> opening = [];
+    try {
+      final decoded = jsonDecode(_str(row['opening_json'], '[]'));
+      if (decoded is List) {
+        opening = decoded
+            .whereType<Map>()
+            .map((e) => Map<String, Object?>.from(e))
+            .toList();
+      }
+    } catch (_) {}
+    return {
+      'yearId': row['year_id'],
+      'sourceYearId': row['source_year_id'],
+      'yearName': row['year_name'],
+      'startDate': row['start_date'],
+      'itemCount': row['item_count'],
+      'partyCount': row['party_count'],
+      'totalPieces': row['total_pieces'],
+      'createdAt': row['created_at'],
+      'opening': opening,
+    };
+  }
+
+  /// ترحيل وفتح سنة مالية جديدة (بدون تعديل المخزون الفعلي + نسخة احتياطية قبل التنفيذ).
+  Future<Map<String, Object?>> fiscalYearRollover({
+    required String name,
+    required String startDate,
+    required String endDate,
+    int? sourceYearId,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 60) {
+      throw const FormatException('اسم السنة المالية مطلوب وبحد أقصى 60 حرفاً');
+    }
+    if (!_validDate(startDate) ||
+        !_validDate(endDate) ||
+        startDate.compareTo(endDate) > 0) {
+      throw const FormatException('تحقق من تاريخ بداية السنة ونهايتها');
+    }
+    final db = await database;
+    final overlap = await db.rawQuery(
+      'SELECT name FROM fiscal_years WHERE start_date <= ? AND end_date >= ? LIMIT 1',
+      [endDate, startDate],
+    );
+    if (overlap.isNotEmpty) {
+      throw FormatException(
+          'الفترة تتداخل مع السنة المالية «${overlap.first['name']}»');
+    }
+
+    final sourceRows = sourceYearId != null
+        ? await db.query('fiscal_years',
+            where: 'id = ?', whereArgs: [sourceYearId], limit: 1)
+        : await db.query('fiscal_years', where: 'is_active = 1', limit: 1);
+    final source = sourceRows.isEmpty ? null : sourceRows.first;
+
+    final opening = await fiscalOpeningSnapshot(startDate);
+
+    // نسخة احتياطية محققة قبل الترحيل إذا كانت القاعدة على القرص.
+    String? backupPath;
+    if (_dbPath != null && _dbPath != inMemoryDatabasePath) {
+      final stamp = DateTime.now()
+          .toIso8601String()
+          .replaceAll(RegExp(r'[:.]'), '-')
+          .substring(0, 19);
+      final file = File(_dbPath!);
+      if (await file.exists()) {
+        final target =
+            '${file.parent.path}/sam-before-rollover-$stamp.db';
+        await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+        final copied = await file.copy(target);
+        if (await copied.length() <= 0) {
+          throw const FormatException(
+              'تعذر أخذ نسخة احتياطية صالحة قبل الترحيل — لم يُنفذ أي تغيير');
+        }
+        backupPath = copied.path;
+      }
+    }
+
+    final itemIds = <int>{};
+    final partyIds = <int>{};
+    double totalPieces = 0;
+    for (final row in opening) {
+      itemIds.add(_int(row['itemId']));
+      if (_int(row['isCustomer']) == 1 && _int(row['partyId']) > 0) {
+        partyIds.add(_int(row['partyId']));
+      }
+      totalPieces += _double(row['pieces']);
+    }
+
+    final yearId = await db.transaction((txn) async {
+      final id = await txn.insert('fiscal_years', {
+        'name': trimmed,
+        'start_date': startDate,
+        'end_date': endDate,
+        'is_active': 0,
+        'updated_at': _now(),
+      });
+      await txn.update('fiscal_years', {'is_active': 0}, where: 'is_active = 1');
+      await txn.update('fiscal_years', {'is_active': 1},
+          where: 'id = ?', whereArgs: [id]);
+      await txn.insert('fiscal_rollovers', {
+        'year_id': id,
+        'source_year_id': source == null ? null : _int(source['id']),
+        'year_name': trimmed,
+        'start_date': startDate,
+        'item_count': itemIds.length,
+        'party_count': partyIds.length,
+        'total_pieces': totalPieces,
+        'opening_json': jsonEncode(opening),
+      });
+      await txn.insert(
+        'settings',
+        {'key': 'fiscal.view_year_id', 'value': '$id'},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return id;
+    });
+
+    return {
+      'yearId': yearId,
+      'name': trimmed,
+      'startDate': startDate,
+      'endDate': endDate,
+      'itemCount': itemIds.length,
+      'partyCount': partyIds.length,
+      'rowCount': opening.length,
+      'totalPieces': totalPieces,
+      'sourceYear': source?['name'],
+      'backupPath': backupPath,
+    };
   }
 
   Future<int> saveFiscalYear({
