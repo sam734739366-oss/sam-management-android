@@ -183,7 +183,9 @@ ThemeData buildSamTheme() {
           fontWeight: FontWeight.w500,
           height: 1.2,
         ),
-      );
+      )
+      // نعيد ضبط الخط بعد copyWith لأن الأنماط الثابتة لا ترث عائلة الخط.
+      .apply(fontFamily: 'Tajawal');
 
   return base.copyWith(
     textTheme: textTheme,
