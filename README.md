@@ -99,7 +99,7 @@ flutter build apk --release --dart-define=GOOGLE_WEB_CLIENT_ID=<web-client-id>
 - أيقونة التحديث في الشريط العلوي، أو «فحص التحديثات» في القائمة الجانبية
   والإعدادات.
 - يقرأ آخر Release من `sam734739366-oss/sam-management-android` عبر GitHub API،
-  يقارن الإصدار الحالي (`1.2.0`)، وينزّل أكبر ملف APK في الإصدار مع شريط تقدم
+  يقارن الإصدار الحالي (`1.2.1`)، وينزّل أكبر ملف APK في الإصدار مع شريط تقدم
   ثم يفتح مثبّت أندرويد.
 - إن رفض أندرويد التثبيت، يُسمح مرة واحدة من إعدادات الجهاز: «تثبيت تطبيقات
   غير معروفة» لهذا التطبيق.
@@ -116,9 +116,10 @@ flutter build apk --release
 ```
 
 - ناتج APK: `build/app/outputs/flutter-apk/app-release.apk`
-- APK المنشور حالياً موقّع بمفتاح debug وليس جاهزاً لمتجر Google Play.
-- رابط التنزيل (الإصدار 1.2.0):
-  https://github.com/sam734739366-oss/sam-management-android/releases/download/v1.2.0-android/SAM-Management-Android-v1.2.0.apk
+- إصلاح التباين (1.2.1): لون أغمق للنصوص والأزرار الأساسية، ونص داكن واضح للأزرار المعطلة.
+- APK منشور للاختبار وموقّع بمفتاح debug؛ ليس جاهزاً لمتجر Google Play.
+- أحدث رابط تنزيل راجع صفحة الإصدارات:
+  https://github.com/sam734739366-oss/sam-management-android/releases
 - عند إصدار نسخة جديدة: ارفع رقم `version` في `pubspec.yaml` وأنشئ Release بوسم
   مطابق مثل `v1.3.0-android`، حتى يتعرف زر التحديث داخل التطبيق عليها.
 

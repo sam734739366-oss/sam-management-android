@@ -20,7 +20,7 @@ abstract final class SamColors {
 
   static const ink = Color(0xFF132A2E); // --ink
   static const inkSoft = Color(0xFF33525A); // --ink-soft
-  static const muted = Color(0xFF5A7078); // --muted-fg
+  static const muted = Color(0xFF33525A); // accessible secondary text
   static const label = Color(0xFF2B444A); // --label-fg
 
   static const bg = Color(0xFFF2F6F4); // --bg
@@ -86,7 +86,8 @@ Color docKindColor(String kind) {
 ThemeData buildSamTheme() {
   const scheme = ColorScheme(
     brightness: Brightness.light,
-    primary: SamColors.brand,
+    // Use the darker brand shade so white labels stay readable at normal brightness.
+    primary: SamColors.brand700,
     onPrimary: Colors.white,
     primaryContainer: SamColors.brand100,
     onPrimaryContainer: SamColors.brand700,
@@ -185,7 +186,11 @@ ThemeData buildSamTheme() {
         ),
       )
       // نعيد ضبط الخط بعد copyWith لأن الأنماط الثابتة لا ترث عائلة الخط.
-      .apply(fontFamily: 'Tajawal');
+      .apply(
+        fontFamily: 'Tajawal',
+        bodyColor: SamColors.ink,
+        displayColor: SamColors.ink,
+      );
 
   return base.copyWith(
     textTheme: textTheme,
@@ -228,7 +233,7 @@ ThemeData buildSamTheme() {
       hintStyle: const TextStyle(color: SamColors.muted, fontSize: 13.5),
       labelStyle: const TextStyle(color: SamColors.label, fontSize: 14),
       floatingLabelStyle: const TextStyle(
-        color: SamColors.brand,
+        color: SamColors.brand700,
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
       ),
@@ -256,10 +261,10 @@ ThemeData buildSamTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: SamColors.brand,
+        backgroundColor: SamColors.brand700,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: SamColors.lineStrong,
-        disabledForegroundColor: Colors.white70,
+        disabledBackgroundColor: SamColors.surface3,
+        disabledForegroundColor: SamColors.ink,
         minimumSize: const Size(48, 44),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         textStyle: const TextStyle(
@@ -286,7 +291,7 @@ ThemeData buildSamTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: SamColors.brand,
+        foregroundColor: SamColors.brand700,
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
           fontSize: 13.5,
@@ -298,7 +303,7 @@ ThemeData buildSamTheme() {
       style: IconButton.styleFrom(foregroundColor: SamColors.inkSoft),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: SamColors.brand,
+      backgroundColor: SamColors.brand700,
       foregroundColor: Colors.white,
       elevation: 2,
       extendedTextStyle: TextStyle(
@@ -325,7 +330,7 @@ ThemeData buildSamTheme() {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
           size: 22,
-          color: selected ? SamColors.brand : SamColors.muted,
+          color: selected ? SamColors.brand700 : SamColors.muted,
         );
       }),
     ),
@@ -384,7 +389,7 @@ ThemeData buildSamTheme() {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: SamColors.brand,
+      color: SamColors.brand700,
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
@@ -394,14 +399,14 @@ ThemeData buildSamTheme() {
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? SamColors.brand
+            ? SamColors.brand700
             : SamColors.lineStrong,
       ),
     ),
     tabBarTheme: const TabBarThemeData(
       labelColor: SamColors.brand700,
       unselectedLabelColor: SamColors.muted,
-      indicatorColor: SamColors.brand,
+      indicatorColor: SamColors.brand700,
       labelStyle: TextStyle(
         fontFamily: 'Tajawal',
         fontSize: 13.5,
